@@ -1,0 +1,6 @@
+<< properties >>
+string FIXED_BBOX 0 0 130000 130000
+string GDS_END 48097788
+string GDS_FILE /chipinventor/OpenLane/designs/spm/runs/RUN_2026.09.09_01.14.39/results/signoff/top.magic.gds
+string GDS_START 1458036
+<< end >>

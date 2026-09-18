@@ -1,0 +1,26 @@
+[*]
+[*] GTKWave Analyzer save file
+[dumpfile] "tb_firmware_wave.vcd"
+[timestart] 0
+[size] 1400 900
+[pos] -1 -1
+[treeopen] testbench.
+[treeopen] testbench.DUT.
+[sst_width] 250
+[signals_width] 220
+[sst_expanded] 1
+@28
+testbench.clk
+testbench.rst
+@22
+testbench.DUT.o_State[1:0]
+@23
+testbench.DUT.o_PC[31:0]
+@23
+testbench.DUT.blk3326_45.o_WB_Data[31:0]
+@28
+testbench.DUT.o_RD_We
+@23
+testbench.w_x4
+[pattern_trace] 1
+[pattern_trace] 0

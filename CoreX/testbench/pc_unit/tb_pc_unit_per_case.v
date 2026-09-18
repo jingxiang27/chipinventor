@@ -1,0 +1,264 @@
+module testbench(); 
+
+    reg         i_Clk;
+    reg         i_Rst;
+    reg         i_PC_Write;
+    reg  [1:0]  i_PC_Src;
+    reg  [31:0] i_ALU_Result;
+
+    // Outputs
+    wire [31:0] o_PC;
+    wire [31:0] o_PC_Plus4;
+
+    // Instantiate the Unit Under Test (top for ChipInventor compatibility)
+    top ai45 (
+        .i_Clk(i_Clk),
+        .i_Rst(i_Rst),
+        .i_PC_Write(i_PC_Write),
+        .i_PC_Src(i_PC_Src),
+        .i_ALU_Result(i_ALU_Result),
+        .o_PC(o_PC),
+        .o_PC_Plus4(o_PC_Plus4)
+    );
+
+    // Clock generation (10ns period)
+    always #5 i_Clk = ~i_Clk;
+
+    integer fails = 0;
+
+    initial begin
+        $dumpfile("testbench.vcd");
+        $dumpvars(0, testbench);
+        $display("Starting Comprehensive PC Unit Per-Case Verification...\n");
+
+        // Initialize signals
+        i_Clk = 0;
+        i_Rst = 1;
+        i_PC_Write = 0;
+        i_PC_Src = 2'd0;
+        i_ALU_Result = 32'd0;
+
+        // =========================================================
+        // TEST 1: Reset Vector Initialization
+        // Expected: PC = 0x0040_0000 (IMEM base), PC+4 = 0x0040_0004
+        // =========================================================
+        #15; 
+        i_Rst = 0;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0000 || o_PC_Plus4 !== 32'h0040_0004) begin
+            fails = fails + 1;
+            $display("FAIL: Test 1 - Reset Vector. Got PC = %h, PC+4 = %h", o_PC, o_PC_Plus4);
+        end else begin
+            $display("PASS: Test 1 - Reset Vector (PC = 0x%08h, PC+4 = 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // =========================================================
+        // TEST 2: Sequential Multi-Cycle Execution (PC + 4)
+        // Verify multiple consecutive cycles of normal execution
+        // =========================================================
+        i_PC_Write = 1'b1;
+        i_PC_Src = 2'd0;
+
+        // Step 1: 0x0040_0000 -> 0x0040_0004
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0004 || o_PC_Plus4 !== 32'h0040_0008) begin
+            fails = fails + 1;
+            $display("FAIL: Test 2a - Step 1. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 2a - Sequential Increment Step 1 (PC: 0x%08h, PC+4: 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // Step 2: 0x0040_0004 -> 0x0040_0008
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0008 || o_PC_Plus4 !== 32'h0040_000C) begin
+            fails = fails + 1;
+            $display("FAIL: Test 2b - Step 2. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 2b - Sequential Increment Step 2 (PC: 0x%08h, PC+4: 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // Step 3: 0x0040_0008 -> 0x0040_000C
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_000C || o_PC_Plus4 !== 32'h0040_0010) begin
+            fails = fails + 1;
+            $display("FAIL: Test 2c - Step 3. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 2c - Sequential Increment Step 3 (PC: 0x%08h, PC+4: 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // =========================================================
+        // TEST 3: PC_Write Disable Protection (Multi-Cycle Hold State)
+        // When i_PC_Write = 0, PC must hold strictly constant across
+        // clock edges even if ALU_Result or PC_Src fluctuate.
+        // =========================================================
+        // Test 3a: Hold with PC_Src = 0
+        i_PC_Write = 1'b0;
+        i_PC_Src = 2'd0;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_000C) begin
+            fails = fails + 1;
+            $display("FAIL: Test 3a - Write Disable (PC_Src = 0). Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 3a - Write Disable Hold (PC_Src = 0, PC = 0x%08h)", o_PC);
+        end
+
+        // Test 3b: Hold with PC_Src = 1 and changing ALU_Result
+        i_PC_Src = 2'd1;
+        i_ALU_Result = 32'hDEADBEEF;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_000C) begin
+            fails = fails + 1;
+            $display("FAIL: Test 3b - Write Disable (PC_Src = 1). Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 3b - Write Disable Hold (PC_Src = 1, ALU_Result = 0xDEADBEEF, PC = 0x%08h)", o_PC);
+        end
+
+        // Test 3c: Hold with PC_Src = 2 and changing ALU_Result
+        i_PC_Src = 2'd2;
+        i_ALU_Result = 32'hCAFEBABE;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_000C) begin
+            fails = fails + 1;
+            $display("FAIL: Test 3c - Write Disable (PC_Src = 2). Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 3c - Write Disable Hold (PC_Src = 2, ALU_Result = 0xCAFEBABE, PC = 0x%08h)", o_PC);
+        end
+
+        // =========================================================
+        // TEST 4: Forward Branch / JAL Target Routing (PC_Src = 1)
+        // Jump forward to target address generated by ALU
+        // =========================================================
+        i_PC_Write = 1'b1;
+        i_PC_Src = 2'd1;
+        i_ALU_Result = 32'h0040_01A4;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_01A4 || o_PC_Plus4 !== 32'h0040_01A8) begin
+            fails = fails + 1;
+            $display("FAIL: Test 4 - Forward Branch/JAL Routing. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 4 - Forward Branch/JAL Routing (PC_Src = 1 -> PC = 0x%08h, PC+4 = 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // =========================================================
+        // TEST 5: Backward Branch / Loop Target Routing (PC_Src = 1)
+        // Jump backward to earlier address in loop
+        // =========================================================
+        i_PC_Write = 1'b1;
+        i_PC_Src = 2'd1;
+        i_ALU_Result = 32'h0040_0040;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0040 || o_PC_Plus4 !== 32'h0040_0044) begin
+            fails = fails + 1;
+            $display("FAIL: Test 5 - Backward Branch Routing. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 5 - Backward Branch/Loop Routing (PC_Src = 1 -> PC = 0x%08h, PC+4 = 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // =========================================================
+        // TEST 6: JALR LSB Forcible Clearing Logic (PC_Src = 2)
+        // In RISC-V, JALR target is (rs1 + imm) with LSB (bit 0) forced to 0
+        // =========================================================
+        // Test 6a: Odd target address 0x0040_080B -> 0x0040_080A
+        i_PC_Write = 1'b1;
+        i_PC_Src = 2'd2;
+        i_ALU_Result = 32'h0040_080B;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_080A) begin
+            fails = fails + 1;
+            $display("FAIL: Test 6a - JALR LSB Clear (0x0040080B). Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 6a - JALR LSB Clear (Input: 0x0040080B -> PC = 0x%08h)", o_PC);
+        end
+
+        // Test 6b: Arbitrary unaligned target 0x0040_0953 -> 0x0040_0952
+        i_ALU_Result = 32'h0040_0953;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0952) begin
+            fails = fails + 1;
+            $display("FAIL: Test 6b - JALR LSB Clear (0x00400953). Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 6b - JALR LSB Clear (Input: 0x00400953 -> PC = 0x%08h)", o_PC);
+        end
+
+        // Test 6c: Corner case all-ones 0xFFFFFFFF -> 0xFFFFFFFE
+        i_ALU_Result = 32'hFFFF_FFFF;
+        @(negedge i_Clk);
+        if (o_PC !== 32'hFFFF_FFFE) begin
+            fails = fails + 1;
+            $display("FAIL: Test 6c - JALR LSB Clear on All-Ones. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 6c - JALR LSB Clear Corner Case (Input: 0xFFFFFFFF -> PC = 0x%08h)", o_PC);
+        end
+
+        // =========================================================
+        // TEST 7: Verification that PC_Src = 1 Does NOT Mask Bit 0
+        // (Isolation test: Only JALR PC_Src = 2 should mask bit 0)
+        // =========================================================
+        i_PC_Src = 2'd1;
+        i_ALU_Result = 32'h0040_0333;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0333) begin
+            fails = fails + 1;
+            $display("FAIL: Test 7 - PC_Src = 1 False Masking. Got PC = %h (Expected 0x00400333)", o_PC);
+        end else begin
+            $display("PASS: Test 7 - PC_Src = 1 Direct Routing Isolation (No False Masking: PC = 0x%08h)", o_PC);
+        end
+
+        // =========================================================
+        // TEST 8: Reserved / Default Mux Selection (PC_Src = 2'd3)
+        // Default clause safely falls back to r_PC + 4
+        // Current PC = 0x0040_0333 -> Next PC = 0x0040_0337
+        // =========================================================
+        i_PC_Src = 2'd3;
+        i_ALU_Result = 32'hAAAA_AAAA;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0337) begin
+            fails = fails + 1;
+            $display("FAIL: Test 8 - Reserved PC_Src = 3 Fallback. Got PC = %h (Expected 0x00400337)", o_PC);
+        end else begin
+            $display("PASS: Test 8 - Reserved PC_Src = 3 Fallback (Safe PC+4 Increment -> PC = 0x%08h)", o_PC);
+        end
+
+        // =========================================================
+        // TEST 9: Continuous Invariant Check on o_PC_Plus4 Link Output
+        // =========================================================
+        if (o_PC_Plus4 !== o_PC + 32'd4) begin
+            fails = fails + 1;
+            $display("FAIL: Test 9 - Link Output Invariant Mismatch. PC = %h, PC+4 = %h", o_PC, o_PC_Plus4);
+        end else begin
+            $display("PASS: Test 9 - Link Output Continuous Invariant (PC = 0x%08h -> PC+4 = 0x%08h)", o_PC, o_PC_Plus4);
+        end
+
+        // =========================================================
+        // TEST 10: Mid-Stream Synchronous Reset Recovery
+        // Asserting reset while processor is actively running at non-zero PC
+        // must cleanly restore PC to reset vector 0x0040_0000.
+        // =========================================================
+        i_Rst = 1'b1;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0000 || o_PC_Plus4 !== 32'h0040_0004) begin
+            fails = fails + 1;
+            $display("FAIL: Test 10 - Mid-Stream Reset. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Test 10 - Mid-Stream Reset Recovery to Vector (PC = 0x%08h, PC+4 = 0x%08h)", o_PC, o_PC_Plus4);
+        end
+        i_Rst = 1'b0;
+
+        // Verify normal operation resumes after reset release
+        i_PC_Write = 1'b1;
+        i_PC_Src = 2'd0;
+        @(negedge i_Clk);
+        if (o_PC !== 32'h0040_0004) begin
+            fails = fails + 1;
+            $display("FAIL: Post-Reset Execution Resume. Got PC = %h", o_PC);
+        end else begin
+            $display("PASS: Post-Reset Execution Resume (PC = 0x%08h)", o_PC);
+        end
+
+        $display("\nPC Unit Comprehensive Verification Completed.");
+        if (fails == 0) $display("tb_PC_Unit PASSED: All 10 test cases passed with 0 errors!");
+        else $display("tb_PC_Unit FAILED with %0d errors", fails);
+        
+        $finish;
+    end
+endmodule

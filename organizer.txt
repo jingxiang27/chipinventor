@@ -1,0 +1,61 @@
+1.
+Hey @everyone! 
+
+Here is the official breakdown of the technical scoring for Stage 2. The maximum final score is 100 points, divided across three main criteria.
+
+Here is exactly how our project will be evaluated:
+
+ Project Functionality (30 points): We must comply with the Block Guide (Annex I). This includes implementing the Datapath, the RV32I base architecture, the Zmmul and Xicrc extensions, and successfully generating the GDSII file via OpenLane. 
+
+ Validation Firmware Execution (50 points): This is the most important part of the evaluation and focuses on validating your processor through simulation.
+
+Teams must prove that they executed the official Stage 2 validation firmware:
+https://github.com/championchip-experience-community/CCX_Malaysia_Edition_Firmware_Stage_2
+
+Clearly show which validation steps PASSED  and which DID NOT PASS .
+Include simulation waveforms/screenshots/logs as evidence of your results.
+
+ Quality of Report and Demo Video (20 points): This score is based on the clarity, organization, and technical detailing (such as diagrams and waveforms) of our Technical Report, alongside the explanatory quality of our demonstration video (Pitch).
+
+2.
+mportant Update – Stage 2 Submission & OpenLane
+
+Hi @everyone,
+
+We are aware that some teams have experienced technical difficulties with ChipInventor, particularly during the OpenLane flow. To ensure that these issues do not negatively affect your Stage 2 submission, please follow the guidelines below:
+
+ 3D Visualization
+The 3D visualization is not mandatory. If you were unable to generate it through ChipInventor, you may upload your GDSII file to the Tiny Tapeout GDS Viewer and include a screenshot of the result in your submission:
+
+https://gds-viewer.tinytapeout.com/
+
+ OpenLane Issues on ChipInventor
+If your team was unable to complete the OpenLane flow through ChipInventor, please document the issue clearly.
+
+Include:
+• A short explanation of what happened
+• Screenshots of the error or the step where the flow stopped
+• Any relevant information that can help us understand the problem
+
+ OpenLane Executed Outside ChipInventor
+If your team successfully completed the OpenLane flow using an external/local OpenLane environment, you may submit the generated files normally.
+
+However, please also mention that you had problems running the flow through ChipInventor and provide screenshots or a short description of the issue you encountered.
+
+ Important: If you experienced a technical problem, please document it. Our goal is to evaluate your work fairly and make sure that platform-related issues are properly considered.
+
+Thank you for your cooperation, and good luck with the final part of Stage 2! 
+
+3.
+for the report if i show the whole time axis the waveform is not really useful, and there are a lot of signals on the left as well, should i just put it like this or is there things which should get more attention
+
+João Vitor Ribeiro de Oliveira — 11/09/2026, 23:37
+Is this the waveform from the testbench running the validation firmware?
+Yousef - TU — 11/09/2026, 23:42
+correct
+João Vitor Ribeiro de Oliveira — 11/09/2026, 23:42
+I'm determining the best reporting format for this.
+I understand the problem; I'm talking to the team, and we're going to decide on a course of action. I'll send you whatever we decide.
+João Vitor Ribeiro de Oliveira — Yesterday at 04:17
+Hey everyone, I'm back!
+We are going to adopt the idea of showing just the final part of the waveform, displaying the PC address and the register value.

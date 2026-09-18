@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How Your Chip Works — In Simple Pictures</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --primary: #38bdf8;
+    --secondary: #a855f7;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --text: #f8fafc;
+    --subtext: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 30px 20px; line-height: 1.5; }
+  .container { max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 32px; }
+  
+  header { text-align: center; margin-bottom: 10px; }
+  h1 { font-size: 2.2rem; font-weight: 800; background: linear-gradient(135deg, #38bdf8, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 8px; }
+  .tagline { color: var(--subtext); font-size: 1.1rem; }
+
+  .section-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+  .section-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    color: var(--primary);
+  }
+  .section-title .badge {
+    background: rgba(56, 189, 248, 0.15);
+    color: var(--primary);
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  /* Grid Layouts */
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+
+  /* Visual Cards */
+  .item-card {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin-bottom: 4px;
+  }
+  .item-title { font-weight: 700; font-size: 1.05rem; color: #fff; }
+  .item-label { font-size: 0.85rem; color: var(--subtext); }
+
+  /* Metaphor banner */
+  .metaphor-box {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.1), rgba(168, 85, 247, 0.1));
+    border: 1px dashed var(--primary);
+    border-radius: 14px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .metaphor-icon { font-size: 36px; }
+  .metaphor-text { font-size: 0.95rem; color: #e2e8f0; }
+  .metaphor-text strong { color: var(--primary); }
+
+  /* SVG Flow Diagram */
+  .flow-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 15px 0;
+  }
+  .step-box {
+    flex: 1;
+    min-width: 170px;
+    background: #0f172a;
+    border-radius: 12px;
+    padding: 16px 12px;
+    text-align: center;
+    border-top: 4px solid var(--primary);
+  }
+  .step-num { font-size: 0.75rem; font-weight: 800; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; }
+  .step-name { font-size: 1.1rem; font-weight: 700; margin: 4px 0; }
+  .step-desc { font-size: 0.8rem; color: var(--subtext); }
+  .arrow { color: var(--subtext); font-size: 20px; font-weight: bold; }
+
+  /* Big stat badges */
+  .stat-badge {
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid var(--success);
+    border-radius: 14px;
+    padding: 18px;
+    text-align: center;
+  }
+  .stat-number { font-size: 2.2rem; font-weight: 800; color: var(--success); }
+  .stat-label { font-size: 0.85rem; color: var(--subtext); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Image preview */
+  .img-box {
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid var(--card-border);
+    margin-top: 10px;
+    background: #000;
+    text-align: center;
+  }
+  .img-box img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+  .img-caption { padding: 10px; font-size: 0.85rem; color: var(--subtext); background: rgba(15, 23, 42, 0.8); }
+
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>How Your Chip Works</h1>
+    <p class="tagline">The whole project explained in simple pictures and visual metaphors</p>
+  </header>
+
+  <!-- SECTION 1: THE BIG PICTURE -->
+  <div class="section-card">
+    <div class="section-title">
+      <span class="badge">Idea 1</span>
+      <span>The Big Picture: What is this Chip?</span>
+    </div>
+
+    <div class="metaphor-box">
+      <div class="metaphor-icon">👨‍🍳</div>
+      <div class="metaphor-text">
+        <strong>Think of your chip like a Master Chef in a kitchen.</strong><br>
+        It reads recipes step-by-step, grabs ingredients, chops/mixes them, and stores the food in bowls.
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(56, 189, 248, 0.2); color: #38bdf8;">📜</div>
+        <div class="item-title">The Recipe</div>
+        <div class="item-label"><strong>Firmware</strong> (Code)<br>List of instructions to execute</div>
+      </div>
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(168, 85, 247, 0.2); color: #a855f7;">🧠</div>
+        <div class="item-title">The Chef</div>
+        <div class="item-label"><strong>RISC-V Core</strong> (Your chip)<br>Calculates and runs the steps</div>
+      </div>
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">🥣</div>
+        <div class="item-title">The Bowls</div>
+        <div class="item-label"><strong>Memory</strong> (Registers & RAM)<br>Stores numbers and results</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: THE 4-STEP HEARTBEAT -->
+  <div class="section-card">
+    <div class="section-title">
+      <span class="badge">Idea 2</span>
+      <span>The 4-Step Heartbeat: How it Thinks</span>
+    </div>
+
+    <div class="metaphor-box">
+      <div class="metaphor-icon">⏱️</div>
+      <div class="metaphor-text">
+        Every single command takes <strong>exactly 4 clock ticks</strong>. Tick, tick, tick, tick — repeat!
+      </div>
+    </div>
+
+    <div class="flow-container">
+      <div class="step-box" style="border-top-color: #38bdf8;">
+        <div class="step-num">Tick 1</div>
+        <div class="step-name">📖 Read</div>
+        <div class="step-desc">Look up next line in recipe book (Fetch)</div>
+      </div>
+      <div class="arrow">➔</div>
+      <div class="step-box" style="border-top-color: #a855f7;">
+        <div class="step-num">Tick 2</div>
+        <div class="step-name">🔍 Understand</div>
+        <div class="step-desc">Decode what tool & numbers are needed</div>
+      </div>
+      <div class="arrow">➔</div>
+      <div class="step-box" style="border-top-color: #f59e0b;">
+        <div class="step-num">Tick 3</div>
+        <div class="step-name">⚡ Calculate</div>
+        <div class="step-desc">Add, multiply, or check memory (Execute)</div>
+      </div>
+      <div class="arrow">➔</div>
+      <div class="step-box" style="border-top-color: #10b981;">
+        <div class="step-num">Tick 4</div>
+        <div class="step-name">💾 Save</div>
+        <div class="step-desc">Write answer to pocket & advance bookmark</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: THE 5 MAIN HELPERS -->
+  <div class="section-card">
+    <div class="section-title">
+      <span class="badge">Idea 3</span>
+      <span>Inside the Chip: The 5 Main Helpers</span>
+    </div>
+
+    <div class="grid-3">
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(239, 68, 68, 0.2); color: #ef4444;">📍</div>
+        <div class="item-title">Bookmark (PC)</div>
+        <div class="item-label">Remembers which line of code we are reading right now.</div>
+      </div>
+
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(59, 130, 246, 0.2); color: #3b82f6;">📝</div>
+        <div class="item-title">Sticky Notes (Registers)</div>
+        <div class="item-label">32 quick-access slots for numbers in active use.</div>
+      </div>
+
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(245, 158, 11, 0.2); color: #f59e0b;">🧮</div>
+        <div class="item-title">Calculator (ALU & Mult)</div>
+        <div class="item-label">Does fast addition, logic, and 64-bit multiplication.</div>
+      </div>
+
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(168, 85, 247, 0.2); color: #a855f7;">🛡️</div>
+        <div class="item-title">Security Guard (CRC)</div>
+        <div class="item-label">Barcode scanner that checks if data was corrupted.</div>
+      </div>
+
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(16, 185, 129, 0.2); color: #10b981;">🗄️</div>
+        <div class="item-title">Storage Locker (Memory)</div>
+        <div class="item-label">Large storage for variables, data tables, and programs.</div>
+      </div>
+
+      <div class="item-card">
+        <div class="icon-circle" style="background: rgba(14, 165, 233, 0.2); color: #0ea5e9;">🚦</div>
+        <div class="item-title">Traffic Cop (Decoder)</div>
+        <div class="item-label">Routes data to the correct room without collisions.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: THE FIRMWARE TEST -->
+  <div class="section-card">
+    <div class="section-title">
+      <span class="badge">Idea 4</span>
+      <span>The Exam: Official Firmware Validation</span>
+    </div>
+
+    <div class="metaphor-box">
+      <div class="metaphor-icon">📝</div>
+      <div class="metaphor-text">
+        The competition judges gave your chip a <strong>996-step rigorous exam</strong>.<br>
+        If even 1 math mistake occurred, it would flag <span style="color:#ef4444; font-weight:bold;">FAIL</span>.
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="stat-badge">
+        <div class="stat-number">00000000</div>
+        <div class="stat-label">Final Value in Register x4</div>
+        <p style="color: #10b981; font-weight: bold; margin-top: 6px;">🎉 100% PERFECT SCORE (PASS)</p>
+      </div>
+
+      <div class="stat-badge" style="border-color: var(--primary); background: rgba(56, 189, 248, 0.1);">
+        <div class="stat-number" style="color: var(--primary);">47 / 47</div>
+        <div class="stat-label">Instruction Coverage</div>
+        <p style="color: var(--primary); font-weight: bold; margin-top: 6px;">All instructions supported</p>
+      </div>
+    </div>
+
+    <div class="img-box">
+      <img src="waveform_settle_pass.png" alt="Waveform Pass">
+      <div class="img-caption">The simulation waveform proving register x4 settled at 0x00000000 (Pass) at step 996</div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: PHYSICAL SILICON -->
+  <div class="section-card">
+    <div class="section-title">
+      <span class="badge">Idea 5</span>
+      <span>Printing on Silicon: A Microscopic City</span>
+    </div>
+
+    <div class="metaphor-box">
+      <div class="metaphor-icon">🏙️</div>
+      <div class="metaphor-text">
+        <strong>OpenLane turned your code into a physical microscopic city.</strong><br>
+        Standard cells are the buildings. 5 layers of metal wires are the multi-level highways.
+      </div>
+    </div>
+
+    <div class="grid-4" style="margin-bottom: 20px;">
+      <div class="stat-badge" style="border-color: #38bdf8; background: rgba(56, 189, 248, 0.1);">
+        <div class="stat-number" style="color: #38bdf8; font-size: 1.6rem;">0.65 mm</div>
+        <div class="stat-label">Die Size</div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Smaller than salt grain</div>
+      </div>
+
+      <div class="stat-badge" style="border-color: #a855f7; background: rgba(168, 85, 247, 0.1);">
+        <div class="stat-number" style="color: #a855f7; font-size: 1.6rem;">70,101</div>
+        <div class="stat-label">Total Cells</div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">Tiny transistors/gates</div>
+      </div>
+
+      <div class="stat-badge" style="border-color: #10b981; background: rgba(16, 185, 129, 0.1);">
+        <div class="stat-number" style="color: #10b981; font-size: 1.6rem;">0</div>
+        <div class="stat-label">DRC Errors</div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">No shorted wires</div>
+      </div>
+
+      <div class="stat-badge" style="border-color: #f59e0b; background: rgba(245, 158, 11, 0.1);">
+        <div class="stat-number" style="color: #f59e0b; font-size: 1.6rem;">50 MHz</div>
+        <div class="stat-label">Speed</div>
+        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 4px;">50M beats per second</div>
+      </div>
+    </div>
+
+    <div class="img-box">
+      <img src="gds_layout.png" alt="Chip Layout GDSII">
+      <div class="img-caption">The final GDSII physical layout ready to be fabricated on SkyWater 130nm silicon</div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
