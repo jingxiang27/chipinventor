@@ -40,3 +40,4 @@ module testbench();
       if (fails != 0) begin $display("tb_mult FAILED"); $finish; end
       $display("tb_mult PASSED"); $finish;
     end
+endmodule
