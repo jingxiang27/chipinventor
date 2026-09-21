@@ -12,13 +12,27 @@ module testbench();
   wire o_dmem_oe; 
   wire [3:0] o_dmem_bw;
   wire [31:0] o_core_data;
+  // Stage 3 peripherals
+  reg  [31:0] i_gpio_data;
+  reg  [31:0] i_uart_data;
+  wire [31:0] o_gpio_address;
+  wire o_gpio_we;
+  wire o_gpio_oe;
+  wire [31:0] o_uart_address;
+  wire o_uart_we;
+  wire o_uart_oe;
   integer err_count = 0;
 
   top ai45(.i_core_address(i_core_address), .i_core_we(i_core_we),
            .i_core_oe(i_core_oe), .i_core_bw(i_core_bw),
            .o_imem_address(o_imem_address), .o_imem_oe(o_imem_oe), .i_imem_data(i_imem_data),
            .o_dmem_address(o_dmem_address), .o_dmem_we(o_dmem_we), .o_dmem_oe(o_dmem_oe),
-           .o_dmem_bw(o_dmem_bw), .i_dmem_data(i_dmem_data), .o_core_data(o_core_data));
+           .o_dmem_bw(o_dmem_bw), .i_dmem_data(i_dmem_data),
+           .o_gpio_address(o_gpio_address), .o_gpio_we(o_gpio_we), .o_gpio_oe(o_gpio_oe),
+           .i_gpio_data(i_gpio_data),
+           .o_uart_address(o_uart_address), .o_uart_we(o_uart_we), .o_uart_oe(o_uart_oe),
+           .i_uart_data(i_uart_data),
+           .o_core_data(o_core_data));
 
     initial begin
         $dumpfile("testbench.vcd");
@@ -28,6 +42,8 @@ module testbench();
         // Setup test data in memory responses
         i_imem_data = 32'h00842283; // Example instruction (lw x5, 0(x8))
         i_dmem_data = 32'hDEADBEEF; // Example data word
+        i_gpio_data = 32'h000000A5; // Example GPIO register value
+        i_uart_data = 32'h00000055; // Example UART register value
 
         // ---------------------------------------------------------
         // Test 1: Valid IMEM Read (Normal Operation)
@@ -290,6 +306,161 @@ module testbench();
             err_count = err_count + 1;
         end else begin
             $display("PASS: Test 13b - Idle State in IMEM Range (OE=0 -> IMEM OE: %b)", o_imem_oe);
+        end
+
+        // =========================================================
+        // Stage 3 peripherals: GPIO @ 0xF0000000, UART @ 0xF1000000
+        // (4 kB window each; word access only -- no byte-write mask)
+        // =========================================================
+
+        // ---------------------------------------------------------
+        // Test 14: GPIO read -- only GPIO OE asserted, GPIO data routed
+        // ---------------------------------------------------------
+        i_core_address = 32'hF0000004;
+        i_core_we = 1'b0; i_core_oe = 1'b1; i_core_bw = 4'b0000;
+        #10;
+        if (o_gpio_oe !== 1'b1 || o_gpio_we !== 1'b0 || o_gpio_address !== 32'hF0000004 ||
+            o_core_data !== 32'h000000A5 || o_imem_oe !== 1'b0 || o_dmem_oe !== 1'b0 ||
+            o_uart_oe !== 1'b0) begin
+            $display("FAIL: Test 14 - GPIO Read");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 14 - GPIO Read (Addr: 0x%08h, Data: 0x%08h, GPIO OE: %b)", o_gpio_address, o_core_data, o_gpio_oe);
+        end
+
+        // ---------------------------------------------------------
+        // Test 15: GPIO write -- GPIO WE asserted, byte mask never leaks
+        // ---------------------------------------------------------
+        i_core_address = 32'hF0000008;
+        i_core_we = 1'b1; i_core_oe = 1'b0; i_core_bw = 4'b1111;
+        #10;
+        if (o_gpio_we !== 1'b1 || o_gpio_oe !== 1'b0 || o_dmem_we !== 1'b0 ||
+            o_dmem_bw !== 4'b0000 || o_uart_we !== 1'b0) begin
+            $display("FAIL: Test 15 - GPIO Write");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 15 - GPIO Write (GPIO WE: %b, DMEM WE: %b, DMEM BW: %b)", o_gpio_we, o_dmem_we, o_dmem_bw);
+        end
+
+        // ---------------------------------------------------------
+        // Test 16: UART read -- only UART OE asserted, UART data routed
+        // ---------------------------------------------------------
+        i_core_address = 32'hF1000004;
+        i_core_we = 1'b0; i_core_oe = 1'b1; i_core_bw = 4'b0000;
+        #10;
+        if (o_uart_oe !== 1'b1 || o_uart_we !== 1'b0 || o_uart_address !== 32'hF1000004 ||
+            o_core_data !== 32'h00000055 || o_imem_oe !== 1'b0 || o_dmem_oe !== 1'b0 ||
+            o_gpio_oe !== 1'b0) begin
+            $display("FAIL: Test 16 - UART Read");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 16 - UART Read (Addr: 0x%08h, Data: 0x%08h, UART OE: %b)", o_uart_address, o_core_data, o_uart_oe);
+        end
+
+        // ---------------------------------------------------------
+        // Test 17: UART write -- UART WE asserted, byte mask never leaks
+        // ---------------------------------------------------------
+        i_core_address = 32'hF1000000;
+        i_core_we = 1'b1; i_core_oe = 1'b0; i_core_bw = 4'b1111;
+        #10;
+        if (o_uart_we !== 1'b1 || o_uart_oe !== 1'b0 || o_dmem_we !== 1'b0 ||
+            o_dmem_bw !== 4'b0000 || o_gpio_we !== 1'b0) begin
+            $display("FAIL: Test 17 - UART Write");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 17 - UART Write (UART WE: %b, DMEM WE: %b, DMEM BW: %b)", o_uart_we, o_dmem_we, o_dmem_bw);
+        end
+
+        // ---------------------------------------------------------
+        // Test 18: GPIO window edges (last word in, one past, just below)
+        // ---------------------------------------------------------
+        i_core_we = 1'b0; i_core_oe = 1'b1; i_core_bw = 4'b0000;
+        i_core_address = 32'hF0000FFC; #10;
+        if (o_gpio_oe !== 1'b1 || o_core_data !== 32'h000000A5) begin
+            $display("FAIL: Test 18a - GPIO last word 0xF0000FFC");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 18a - GPIO last word 0xF0000FFC (GPIO OE: %b)", o_gpio_oe);
+        end
+        i_core_address = 32'hF0001000; #10;
+        if (o_gpio_oe !== 1'b0 || o_core_data !== 32'h00000000) begin
+            $display("FAIL: Test 18b - One past GPIO window 0xF0001000");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 18b - One past GPIO window 0xF0001000 (unmapped -> Data: 0x%08h)", o_core_data);
+        end
+        i_core_address = 32'hEFFFFFFC; #10;
+        if (o_gpio_oe !== 1'b0 || o_core_data !== 32'h00000000) begin
+            $display("FAIL: Test 18c - Below GPIO base 0xEFFFFFFC");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 18c - Below GPIO base 0xEFFFFFFC (unmapped -> Data: 0x%08h)", o_core_data);
+        end
+
+        // ---------------------------------------------------------
+        // Test 19: UART window edges (last word in, one past, gap below)
+        // ---------------------------------------------------------
+        i_core_address = 32'hF1000FFC; #10;
+        if (o_uart_oe !== 1'b1 || o_core_data !== 32'h00000055) begin
+            $display("FAIL: Test 19a - UART last word 0xF1000FFC");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 19a - UART last word 0xF1000FFC (UART OE: %b)", o_uart_oe);
+        end
+        i_core_address = 32'hF1001000; #10;
+        if (o_uart_oe !== 1'b0 || o_core_data !== 32'h00000000) begin
+            $display("FAIL: Test 19b - One past UART window 0xF1001000");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 19b - One past UART window 0xF1001000 (unmapped -> Data: 0x%08h)", o_core_data);
+        end
+        i_core_address = 32'hF0FFFFFC; #10;
+        if (o_uart_oe !== 1'b0 || o_gpio_oe !== 1'b0 || o_core_data !== 32'h00000000) begin
+            $display("FAIL: Test 19c - Gap between GPIO and UART 0xF0FFFFFC");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 19c - Gap between GPIO and UART 0xF0FFFFFC (unmapped -> Data: 0x%08h)", o_core_data);
+        end
+
+        // ---------------------------------------------------------
+        // Test 20: Idle state inside the peripheral windows (WE=0, OE=0)
+        // ---------------------------------------------------------
+        i_core_we = 1'b0; i_core_oe = 1'b0; i_core_bw = 4'b0000;
+        i_core_address = 32'hF0000000; #10;
+        if (o_gpio_we !== 1'b0 || o_gpio_oe !== 1'b0) begin
+            $display("FAIL: Test 20a - Idle State in GPIO range");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 20a - Idle State in GPIO Range (GPIO WE: %b, OE: %b)", o_gpio_we, o_gpio_oe);
+        end
+        i_core_address = 32'hF1000000; #10;
+        if (o_uart_we !== 1'b0 || o_uart_oe !== 1'b0) begin
+            $display("FAIL: Test 20b - Idle State in UART range");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 20b - Idle State in UART Range (UART WE: %b, OE: %b)", o_uart_we, o_uart_oe);
+        end
+
+        // ---------------------------------------------------------
+        // Test 21: Memory accesses never enable a peripheral
+        // ---------------------------------------------------------
+        i_core_address = 32'h00400000;
+        i_core_we = 1'b0; i_core_oe = 1'b1; i_core_bw = 4'b0000;
+        #10;
+        if (o_gpio_oe !== 1'b0 || o_gpio_we !== 1'b0 || o_uart_oe !== 1'b0 || o_uart_we !== 1'b0) begin
+            $display("FAIL: Test 21a - IMEM read enabled a peripheral");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 21a - IMEM read leaves GPIO/UART disabled");
+        end
+        i_core_address = 32'h10010000;
+        i_core_we = 1'b1; i_core_oe = 1'b0; i_core_bw = 4'b1111;
+        #10;
+        if (o_gpio_oe !== 1'b0 || o_gpio_we !== 1'b0 || o_uart_oe !== 1'b0 || o_uart_we !== 1'b0) begin
+            $display("FAIL: Test 21b - DMEM write enabled a peripheral");
+            err_count = err_count + 1;
+        end else begin
+            $display("PASS: Test 21b - DMEM write leaves GPIO/UART disabled");
         end
 
         // ---------------------------------------------------------
