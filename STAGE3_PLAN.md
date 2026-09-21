@@ -89,8 +89,8 @@ which expects unidirectional blocks.
 3. ✅ **GPIO** + per-case and full testbenches, including the DATAIN-freeze test and the contention test.
 4. ✅ **Address Decoder** extension + full regression.
 5. ✅ **UART** + per-case and full testbenches, including loopback (`tx_o` → `rx_i`).
-6. Integration, canvas export, test firmware taken **verbatim** from guide §1.3.2 (GPIO) and
-   §2.3.3 (UART echo) — the organizer's own code, zero design time.
+6. 🟡 Integration ✅ locally (40/40). ⬜ *(user)* rebuild on the canvas + export → verify.
+   Test firmware taken **verbatim** from guide §1.3.2 (GPIO) and §2.3.3 (UART echo).
 7. **DAY-7 GATE — Part 1 fully green, or AXI is dropped. No negotiation.**
 8. If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.
 
@@ -212,6 +212,51 @@ their own old decoder copy; they only change at canvas re-export.
   GPIO_PADS instance. **Must be re-run after every canvas export** — the platform overwrites hdl.v.
 - ⬜ Ask the organizer how `pins_io[7:0]` is meant to be built on the canvas (the built-in Inout Pin
   is not per-bit, and custom `inout` ports aren't wired). Until then, the patch is the plan.
+
+### 2026-09-22 — step 6: SoC integration, guide firmware running (40/40 green)
+
+**Stage 3 top — `CoreX/modules/top/stage3_top.v`** (local reference for the canvas)
+- Flat like the canvas top; Stage 2 blocks keep their **canvas instance names** (`blk2832_43`, …),
+  so the Stage 2 `tb_isa.v` / `tb_firmware.v` run on it **unchanged** (`tb_s3_isa` 47/47,
+  `tb_s3_firmware` 10/10). A script compared its connectivity with the Stage 2 export:
+  all 111 Stage 2 port connections identical. New: GPIO, GPIO_PADS, UART, ports `rx_i`,
+  `tx_o`, `pins_io[7:0]`. Peripherals take DMEM's write data (`LSU.mem_data_o`).
+
+**Bug found and fixed — decoder ↔ peripheral zero-delay loop (would hang any Icarus sim).**
+The decoder's `always @(*)` set `o_uart_oe = 0` then `= i_core_oe`, so the select glitched on
+every evaluation; UART/GPIO read data is combinational and gated by `oe`, so the glitch changed
+`i_uart_data`, which re-triggered the block → infinite loop at the first peripheral load
+(PC 0x00400008, t = 540 ns). Stage 2 never saw it: DMEM's read is registered, IMEM ignores `oe`.
+Fix: peripheral selects are now continuous `assign`s outside the `always` block. Still purely
+additive vs. the Stage 2 decoder (0 lines removed); both decoder benches pass unchanged.
+
+**Assembler — `CoreX/sim/rv32_asm.py`** (no RISC-V toolchain installed)
+- `.s` → drop-in IMEM ROM variant. `la` = auipc+addi and `li` sizing exactly as GNU `as`.
+- **Verified bit-exact against the organizer's Stage 2 hex**: `sim/check_asm.py` assembles the
+  official `firmware.s` → 216/216 supported words identical, same length (259 words).
+
+**Firmware (`CoreX/firmware/`) and system tests (`CoreX/testbench/soc/`)** — black box (pins only),
+so they run unchanged on a canvas export:
+- `uart_echo.s` (§2.3.3 verbatim) → `IMEM_ECHO.v` → `tb_soc_echo`: 25 MHz / 115200 baud, first byte
+  **20** (the `./emu -t1 20 -r1 20` test), 24 bytes (back-to-back, then ±2 % host clock) all echoed.
+  Needs `TX_ON_TXDATA_WRITE = 1` — with 0 the echo sends nothing (mutant killed).
+- ⚠️ **Guide bug: §1.3.2 GPIO example doesn't do what its comments say.** `lw DATAIN` → `sw DATAOUT`
+  with no shift puts P0 in DATAOUT bit 0 (an input: drives nothing); P1 gets DATAIN bit 1 = its own
+  frozen input value. So P1 holds its pre-configuration level forever.
+  - `gpio_example.s` (verbatim) → `IMEM_GPIO.v` → `tb_soc_gpio` checks the *actual* behaviour
+    (P1 driven strong at 1 with a pull-up, 0 with a pull-down, ignores 80 P0 edges). It's the only
+    test that catches removing the §1.3.1 freeze — good report evidence.
+  - `gpio_follow.s` = verbatim + `slli t0, t0, 1` → `IMEM_GPIO_FOLLOW.v` → `tb_soc_gpio_follow`:
+    P1 follows P0, worst latency 16 cycles.
+- Mutants killed at SoC level: spec-literal TX, pad enable swapped, no DATAIN freeze, wrong UART
+  base, RX edge sampling. Old decoder → SoC tests hang → runner reports TIMEOUT.
+
+**Canvas rebuild checklist (user):** start from the Stage 2 canvas —
+1. Re-upload `Address_Decoder.v`; upload `GPIO.v`, `GPIO_PADS.v`, `UART.v`, and an IMEM ROM
+   (`IMEM_ECHO.v` for the emu test; each variant declares `module IMEM` — rename on upload as in Stage 2).
+2. Wire exactly as `stage3_top.v` (the "Stage 3" lines). GPIO/UART `i_Data` ← LSU `mem_data_o`.
+3. Pins: `rx_i` (Input Pin), `tx_o` (Output Pin), Inout Pin `pins_io` → `GPIO_PADS.pins_io` (C/D empty).
+4. Export → `python3 CoreX/sim/patch_hdl_pins.py hdl.v` → run the `tb_soc_*` bench matching the ROM.
 
 ## Guard rails
 

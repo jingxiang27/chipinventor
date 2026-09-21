@@ -52,6 +52,21 @@ add tb_mock     testbench/top/tb_mock.v     modules/top/hdl_mock.v
 add tb_isa      testbench/top/tb_isa.v      modules/top/hdl_isa.v
 add tb_firmware testbench/top/tb_firmware.v modules/top/hdl_firmware.v
 
+# Stage 3 SoC (modules/top/stage3_top.v): every block + one IMEM ROM variant.
+# The Stage 2 ISA/firmware testbenches run on it unchanged -- proof the new
+# decoder branches and peripherals didn't disturb the core.
+S3="modules/top/stage3_top.v modules/Address_Decoder.v modules/alu.v modules/BRANCH_COMPARATOR.v \
+modules/Control_Unit.v modules/CRC16_Unit.v modules/Datapath_Mux.v modules/dmem/DMEM.v \
+modules/GPIO.v modules/GPIO_PADS.v modules/IMM_GENERATOR.v modules/LSU.v modules/MULT_Unit.v \
+modules/PC_Unit.v modules/Register_File.v modules/UART.v"
+add tb_s3_isa      testbench/top/tb_isa.v      "$S3 modules/imem/IMEM_ISA.v"
+add tb_s3_firmware testbench/top/tb_firmware.v "$S3 modules/imem/IMEM_FIRMWARE.v"
+# Block Guide 1.3.2 / 2.3.3 example programs, assembled from firmware/*.s
+# by sim/rv32_asm.py (verified bit-exact against the Stage 2 official hex).
+add tb_soc_gpio        testbench/soc/tb_soc_gpio.v        "$S3 modules/imem/IMEM_GPIO.v"
+add tb_soc_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$S3 modules/imem/IMEM_GPIO_FOLLOW.v"
+add tb_soc_echo        testbench/soc/tb_soc_echo.v        "$S3 modules/imem/IMEM_ECHO.v"
+
 # A failure is a line that *reports* one. Deliberately not a bare "FAIL" match:
 # tb_firmware always prints the legend "(want 00000000 = PASS, FFFFFFFF = FAIL)".
 FAIL_RE='^[[:space:]]*(\[FAIL\]|FAIL|>> FAILURE)|FAILED|RESULT: (FAIL|TIMEOUT)|^ERROR'
