@@ -59,3 +59,25 @@ I understand the problem; I'm talking to the team, and we're going to decide on 
 João Vitor Ribeiro de Oliveira — Yesterday at 04:17
 Hey everyone, I'm back!
 We are going to adopt the idea of showing just the final part of the waveform, displaying the PC address and the register value.
+
+4.  
+Stage 3 – Block Guide Part 1 Released!
+
+Hi everyone!
+
+ Part 1 of the Stage 3 Block Guide is now available! Please note that this is only the first part of the Stage 3 instructions.
+
+ Part 2 will be released soon, completing the instructions and activities required for this stage.
+
+ Important: You will have approximately two weeks to complete Stage 3, including both Part 1 and Part 2. Because the development period is short, we strongly recommend that your team starts working on Part 1 immediately while waiting for Part 2.
+
+Please read the guide carefully, organize your team, and start your development as soon as possible.
+
+Good luck with Stage 3! 
+
+5.General Feedback for stage 2
+
+Nice execution on this project! Commendations to the whole team for a job well done. - The report and video were well-constructed, as they managed to present all stages of the project; - The report was well-explained and didactic; - They could only improve some of the explanations in the video a little.
+Good implementation, firmware validation, and physical design results. The datapath diagram and technical report could be clearer and better structured.
+
+

@@ -1,0 +1,236 @@
+# Stage 3 Plan — CoreX (RVBL-2 SoC)
+
+Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
+
+## Context
+
+- **Stage 2 result:** 93.5/100 — Functionality 27/30, Report + Demo Video 16.5/20, Validation 50/50.
+  Feedback: validation was perfect; datapath diagram and report structure could be clearer;
+  video explanations could improve slightly.
+- **Stage 3 Part 1** (`Guide/BlockGuide_Stage3_Part1.pdf`) specifies two new memory-mapped peripherals:
+  GPIO and UART. **Part 2 is not yet released.** ~2 weeks total for both parts.
+- **Verbal-only (from class slides):** running on FPGA via AWS, an AXI-Lite wrapper converting
+  AXI-Lite to the SoC's inputs/outputs, and a Linux `./emu` host program for testing.
+  None of this appears in any written guide yet.
+- **Team size: 1 (solo).**
+
+## Confirmed by the organizer's class slides
+
+- SoC top-level interface is exactly: `clk_i`, `rst_i`, `rx_i` (in), `tx_o` (out),
+  `pins_io[7:0]` (bidirectional).
+- GPIO and UART hang off the Address Decoder alongside IMEM and DMEM.
+- The Address Decoder gives UART and GPIO `we` and `oe` but **no `bw`** — peripherals are
+  word-access only. DMEM keeps `bw`; IMEM gets `oe` only.
+- Device read data is selected by a mux back into the core (matches existing `o_core_data`).
+- The AXI-Lite topology is: AWS Shell → AXI-Lite → TOP wrapper → plain SoC inputs/outputs → DUT.
+  The SoC is the **slave**. There is no memory backdoor; firmware lives in the bitstream.
+- The emulator is a **Linux userspace CLI program** (`./emu -t1 20 -r1 20`), not Verilator,
+  not an ISS. It transmits a byte and checks the echoed byte.
+  (Slide printed `-r1 40`; organizer verbally corrected it to `20` — it is a true echo.)
+
+## Architecture
+
+| Module | Role |
+|---|---|
+| `soc_core` | The real design. Unidirectional `pins_out` / `pins_oe` / `pins_in`, plus `o_PC` / `o_State` / `o_RD_We` for observability. **No tristate anywhere.** |
+| `top` | Thin spec-conformant wrapper: `soc_core` + 8 collapse assigns producing `inout pins_io[7:0]`. Goes to the ChipInventor canvas and OpenLane. |
+| `axi_wrapper` | Instantiates `soc_core`, **never** `top`. Keeps tristate out of the FPGA fabric. |
+
+**Why the split:** FPGAs have no internal tristate (only at I/O pads). Driving an `inout` from
+inside the AXI wrapper forces the synthesiser into "tristate elimination", after which contention
+silently resolves to a mux instead of `x` — so contention tests pass in simulation and mean
+nothing in hardware. Splitting keeps tristate in exactly one place where a real pad exists.
+It also matches how the ChipInventor canvas works: its INOUT primitive generates
+`assign w3 = C ? D : 1'bZ;` at top level (C = output enable, D = output data, right pin = readback),
+which expects unidirectional blocks.
+
+### GPIO — base `0xF0000000`
+- DATAOUT (0x0), DATAIN (0x4), DATADIR (0x8); 32-bit registers, bits [7:0] used.
+- **DATAIN freezes while DATADIR[i] = 1** — guide §1.3.1 requires the input buffer be isolated in
+  output mode. ChipInventor's INOUT primitive feeds the raw net back, so this isolation must live
+  in RTL or the spec is silently violated.
+
+### UART — base `0xF1000000`
+- TXDATA (0x0), RXDATA (0x4), CONTROL (0x8). 8-N-1, full duplex, 115200 baud, no oversampling.
+- CONTROL: [2] TXDONE (R), [1] RXDONE (RW), [0] TRANSMIT (W).
+- `parameter CLK_HZ = 25_000_000; parameter BAUD = 115200;` → derive divisor locally.
+- RX samples **1.5 bit periods** after the start-bit falling edge, then every bit period.
+  Sampling from the edge itself lands on bit boundaries and is broken.
+- RX verifies the stop bit; on a bad frame return to idle and wait for a fresh start bit,
+  otherwise one glitch desyncs the receiver permanently.
+- 2-flop synchronizers on `rx_i` and all 8 GPIO inputs (async external signals → metastability).
+
+### Address Decoder
+- Add two `else if` branches with the same base/mask pattern.
+- **Leave the IMEM and DMEM branches byte-identical** and re-run the existing testbench unchanged
+  as a regression before adding new cases.
+- Peripherals ignore `bw`; peripheral register reads are **combinational** (like IMEM, not DMEM) —
+  the Control Unit already holds `o_Mem_Oe` through EXECUTE and WRITEBACK.
+
+### AXI-Lite wrapper (only if Part 1 is green — see day-7 gate)
+- SoC as slave; single clock domain (no CDC until Part 2 proves it's needed).
+- Full 5-channel handshake (AW, W, B, AR, R), always-ready, single outstanding transaction.
+  Never skip B/R responses — a master awaiting BVALID/RVALID hangs the bus with no diagnostic.
+- Contains its **own** UART TX/RX mirror, because the host works in bytes (`-t1`/`-r1`) and
+  bit-banging 115200 from Linux userspace over PCIe is not possible.
+- Whole register map in a single `localparam` block with a parameterized base address, so a
+  Part 2 mandate is a ten-line edit.
+- Registers: reset control (**defaults to reset asserted** for deterministic startup),
+  UART TX byte, UART RX byte + `rx_valid` + `rx_overrun` (sticky — makes a missed byte
+  detectable rather than silent), PIN_DRIVE / PIN_OBSERVE / PIN_DIR, DBG_PC / DBG_STATE.
+- `emu` written in C against the simulation BFM's register map first.
+
+## Build sequence
+
+1. ✅ **`run_all_tests.sh`** across the existing 30 testbenches — green baseline before touching anything.
+2. ✅ *(user — ChipInventor)* Canvas check: the built-in Inout Pin **cannot** serve GPIO → custom `GPIO_PADS` block.
+   ⚠️ Canvas **drops** the connection to a custom block's `inout` port → run
+   `python3 CoreX/sim/patch_hdl_pins.py hdl.v` after **every** export (see log).
+3. ✅ **GPIO** + per-case and full testbenches, including the DATAIN-freeze test and the contention test.
+4. ✅ **Address Decoder** extension + full regression.
+5. ✅ **UART** + per-case and full testbenches, including loopback (`tx_o` → `rx_i`).
+6. Integration, canvas export, test firmware taken **verbatim** from guide §1.3.2 (GPIO) and
+   §2.3.3 (UART echo) — the organizer's own code, zero design time.
+7. **DAY-7 GATE — Part 1 fully green, or AXI is dropped. No negotiation.**
+8. If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.
+
+Order rationale: GPIO is small but exercises the entire new path (decoder, pin plumbing, canvas),
+de-risking shared infrastructure before UART's real complexity lands on top.
+
+## Progress log
+
+### 2026-09-22 — steps 1, 3, 4 done (32/32 green)
+
+**Regression runner — `CoreX/run_all_tests.sh`**
+- `./run_all_tests.sh` runs everything (~6 s); `./run_all_tests.sh gpio uart` filters by name.
+  Each test runs in `sim/build/<test>/`, keeping its `testbench.vcd` as ready-made evidence.
+- The testbenches target ChipInventor's per-block wrapper (`top ai45`), so `sim/gen_wrappers.py`
+  regenerates a matching `module top` adapter from each real module's port header on every run —
+  adapters can't drift when ports change. Pin renames live in its `BLOCKS` table
+  (ALU `a/b/sel/q`, Register File `i_write_enable` + instance `blk2832_16`).
+  **New block = one line in `BLOCKS` + one `blk` line in the runner.**
+- Judging is deliberately not a bare `FAIL` grep: `tb_firmware` always prints
+  `(want 00000000 = PASS, FFFFFFFF = FAIL)`. A test passes only if it compiles, reaches
+  `$finish`, prints no failure line, and prints a PASS/SUCCESS line. Zero matched tests = exit 1.
+- Verified by mutation: functional bug, compile error, hang (`TIMEOUT=5`), firmware landing on
+  the error handler, and an empty filter all go red.
+- Fixed along the way: `testbench/mult/tb_mult.v` was missing its closing `endmodule`.
+
+**GPIO — `CoreX/modules/GPIO.v`**
+- Ports mirror `DMEM` naming: `i_Clk, i_Rst, i_Address, i_We, i_Oe, i_Data, o_Data`, plus the
+  split-triple `o_Pins_Out, o_Pins_Oe, i_Pins_In`. Decodes offset `i_Address[11:2]`; anything
+  but 0x0/0x4/0x8 is reserved (reads 0, writes ignored) — no aliasing. Reads gated by `i_Oe`.
+- Input path latency is exactly 3 clocks (2 synchronizer flops + DATAIN).
+- `tb_gpio_per_case.v`: 28 checks. Models ChipInventor's INOUT primitive exactly
+  (`assign pin = C ? D : 1'bZ`, raw net read back), so Test 6 (§1.3.1 freeze) and Test 7
+  (contention: pad goes x, DATAIN protected) exercise real pad behaviour.
+- `tb_gpio.v`: 125,654 randomized checks against a cycle-accurate model.
+- Both killed all mutants: no isolation, no synchronizer, `[3:2]`-only decode,
+  writable DATAIN, read ignoring `i_Oe`. **The no-isolation mutant shows DATAIN[3] going `X`
+  under contention — good report evidence for why the freeze exists.**
+
+**Address Decoder — `CoreX/modules/Address_Decoder.v`**
+- **Decision: 4 kB window per peripheral (`PERI_MASK = 0xFFFFF000`).** The guide gives bases only;
+  4 kB matches the peripherals' `[11:2]` decode, so nothing outside the window can alias.
+- New ports: `o_gpio_address/we/oe, i_gpio_data, o_uart_address/we/oe, i_uart_data` — no `bw`
+  to either peripheral (matches the organizer's decoder slide).
+- Diff is purely additive: 0 existing lines changed, 30 added. Both original testbenches passed
+  **unchanged** before any new test was written.
+- Per-case +Tests 14–21 (routing, window edges, idle, cross-isolation); full testbench gained a
+  second, peripheral-biased random loop (original loop untouched): 24,027 → 90,027 checks.
+- Killed mutants: 16 MB window, byte-mask leak, swapped read data, missing UART branch.
+
+**Integration note for step 6:** GPIO/UART `i_Data` connects to `LSU.mem_data_o` (same as
+DMEM's write data — the decoder doesn't route write data). The `hdl_*.v` bundles still carry
+their own old decoder copy; they only change at canvas re-export.
+
+### 2026-09-22 — step 5 done (34/34 green)
+
+**UART — `CoreX/modules/UART.v`**
+- Parameters `CLK_HZ = 25_000_000`, `BAUD = 115_200` → divisor 217 (0.08 % baud error).
+  Same bus ports as GPIO plus `o_Tx`, `i_Rx`. Offsets 0x0/0x4/0x8, others reserved; reads gated by `i_Oe`.
+- TX: 10-bit `{stop, data, start}` shift register, LSB first. TXDONE **resets to 1** (idle = ready;
+  the §2.3.3 echo polls it before its first send and would deadlock on 0). Requests while busy are ignored.
+- RX: 2-flop synchronizer (reset to 1 = idle line), start bit confirmed at half a bit (shorter
+  glitches ignored), data sampled at bit centres, stop bit checked. Bad stop → byte dropped,
+  RXDATA untouched, wait for the line to go high before hunting for a new start.
+- RXDONE is a plain RW flop per Table 8 (set by hardware, software writes store the bit).
+  If a hardware set and a software write land on the same edge, **the hardware set wins** so a byte
+  is never lost.
+- ⚠️ **Decision for the user — `TX_ON_TXDATA_WRITE` (default 1).** The guide contradicts itself:
+  §2.2.1 says a byte is sent only when TRANSMIT is set, but the §2.3.3 echo writes TXDATA and never
+  sets TRANSMIT. With 1, *either* starts a frame and TXDATA-then-TRANSMIT still sends exactly once
+  (tested), so both firmware styles work. Set 0 for the spec-literal UART. Re-check when Part 2's
+  firmware arrives.
+- ⚠️ **Firmware gotcha (spec-inherent, not a bug):** since RXDONE is RW, writing `CONTROL = 1` to
+  set TRANSMIT also writes RXDONE = 0 and clears a pending received byte. Firmware that transmits
+  while a byte may be waiting must write `CONTROL = 0x3` in that case, or drain RX first (the
+  echo program does the latter, so it is safe).
+
+**Testbenches — `CoreX/testbench/uart/`**
+- `tb_uart_per_case.v`: 18 tests, 41 checks. Exact bit period (2170 ns), TXDONE low/high around a frame,
+  TRANSMIT self-clear, TXDATA+TRANSMIT sends exactly once (line idle for 2 frame times afterwards),
+  RX + RXDONE clear keeps RXDATA, RXDATA read-only, full duplex, **loopback**, ±3 % sender baud,
+  framing error + recovery, quarter-bit glitch, reserved offset, `i_Oe` gating, mid-frame reset.
+  Test 17 calibrates the exact edge RXDONE rises, then replays the frame with a software clear
+  on that edge (byte kept) and one edge later (cleared) — the second proves the alignment.
+- `tb_uart.v`: randomized full duplex at the real divisor. Firmware-like master (echo-style,
+  spec-style and TRANSMIT re-send, plus TXDATA rewrites mid-frame), a centre-sampling TX monitor,
+  and an independent sender with ±2.5 % baud error, 0–3 bit gaps (back-to-back frames) and ~10 %
+  framing errors. 250 TX + 250 RX frames, 54,281 checks. VCD limited to the first ~20 frames
+  (a full dump was 4 GB).
+- Mutation: 13/14 killed — edge sampling, no stop check, sticky TRANSMIT, RXDONE priority
+  reversed, TXDONE reset 0, spec-literal TX, MSB-first, no wait state, no glitch check, read ignores
+  `i_Oe`, restart while busy, divisor +1, RXDATA written on bad frame. **Survivor: removing the
+  synchronizer** — metastability does not exist in RTL simulation, so this is a review-only rule.
+- Testbench bugs found and fixed while bringing it up (worth knowing for future benches):
+  a module-level loop variable shared by two concurrent processes (scrambled bytes both ways),
+  and the expected RX byte being queued after the DUT had already raised RXDONE.
+
+### 2026-09-22 — step 2: canvas Inout Pin can't do GPIO → `GPIO_PADS` (35/35 green)
+
+- User exported a GPIO + one 8-bit Inout Pin canvas (`hdl_gpio.v` in repo root). Generated code:
+  `assign inout[7:0] = w_1 ? w_2 : 1'bZ;` with **1-bit** `w_1`/`w_2`. Checked in iverilog:
+  the canvas truncates GPIO's buses to bit 0; the template uses the whole enable as one
+  condition; sized `1'bZ` zero-extends, so disabled pins read `0000000z` (inputs driven to 0).
+  Also: naming the pin `inout` (a Verilog keyword) breaks compilation, and the export wired
+  `o_Pins_Out` as the condition and `o_Pins_Oe` as the data — recheck C/D order on the next export.
+- Splitting into 8 single-bit Inout Pins (`pins_io[0]`…) isn't supported by the canvas (user).
+- **Fix: `CoreX/modules/GPIO_PADS.v`** — 8 per-bit `assign pins_io[i] = oe[i] ? out[i] : 1'bz;`,
+  `o_Pins_In = pins_io`. Sits between GPIO and the chip pins; the only tristate in the design.
+- `testbench/gpio_pads/tb_gpio_pads_per_case.v`: 7 tests, 2,323 checks (all 256 DATADIR values
+  exhaustively, with and without an external driver; contention shows `x`). Killed mutants:
+  canvas-style whole-vector enable, C/D swapped, readback from DATAOUT instead of the pad.
+- **Canvas export (`hdl_gpio_pads.v`, repo root):** GPIO_PADS + Input/Output pins + an Inout Pin
+  named `pins_io` wired to the pad block's `pins_io` (C/D empty). The generated `top` declares
+  `inout wire [7:0] pins_io` but the instance has **no `.pins_io(...)`** — the canvas silently drops
+  custom-block `inout` connections. Platform per-block sim: 2305/2323 failed; the same export run
+  locally fails identically (2305/2323), so the local flow matches the platform.
+- **Fix: `CoreX/sim/patch_hdl_pins.py`** adds `.pins_io (pins_io[7:0])` to the GPIO_PADS instance
+  (and removes any canvas `assign pins_io = C ? D : 1'bZ;` if C/D were wired). Patched export:
+  2323/2323. Idempotent; refuses a file without a `pins_io` port or without exactly one
+  GPIO_PADS instance. **Must be re-run after every canvas export** — the platform overwrites hdl.v.
+- ⬜ Ask the organizer how `pins_io[7:0]` is meant to be built on the canvas (the built-in Inout Pin
+  is not per-bit, and custom `inout` ports aren't wired). Until then, the patch is the plan.
+
+## Guard rails
+
+- **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**
+  Stage 2's worst time sinks were integration failures (duplicated-module `hdl.v` corruption,
+  missing Control Unit reset connection, testbench/firmware mismatches). Solo, nobody else catches these.
+- ~~Simulation overrides `CLK_HZ`~~ — not done: ChipInventor's generated per-block wrapper can't
+  pass parameters, so the UART benches run at the **real** divisor (217). Cost is fine: ~7 s locally.
+- Save the waveform and log **at the moment each test passes**, into a named folder like the
+  existing `Wavefirm_Per_Case/`. Regenerating evidence later on a flaky platform under deadline
+  is what made the Stage 2 report a scramble.
+- **If Part 2 contradicts the AXI design, delete it rather than salvage it.**
+- Report: defer the *writing* (Part 2 may reshape the narrative) but never defer the *evidence capture*.
+
+## Open / deferred
+
+- ChipInventor FPGA flow specifics — deferred until Part 2. Need eventually: target FPGA part,
+  whether ChipInventor supplies the AXI master/shell and its address map, how the bitstream is
+  built and loaded, and how `./emu` reaches the device. Item 2 is the one that can invalidate
+  work — mitigated by keeping the register map in one parameterized block.
+- Whether Stage 3 requires a fresh OpenLane/GDSII run (Stage 2's functionality score included it).
+- Whether a report is required for Stage 3 at all.
