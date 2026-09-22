@@ -210,6 +210,16 @@ their own old decoder copy; they only change at canvas re-export.
   (and removes any canvas `assign pins_io = C ? D : 1'bZ;` if C/D were wired). Patched export:
   2323/2323. Idempotent; refuses a file without a `pins_io` port or without exactly one
   GPIO_PADS instance. **Must be re-run after every canvas export** — the platform overwrites hdl.v.
+- **Platform per-block test — `CoreX/modules/GPIO_PADS_CANVAS.v`** (simulation only, never in the chip):
+  keeps the tristate net *inside* the block, where the canvas can't drop it, and decodes pad state
+  into plain buses (`o_Pad_Value` / `o_Pad_Float` / `o_Pad_Conflict`) because z and x can't leave
+  through a normal output pin. The board's device is modelled by `i_Ext_En` / `i_Ext_Val`.
+  `testbench/gpio_pads_canvas/tb_gpio_pads_canvas.v`: 5,425 checks, same coverage, no tristate in
+  the testbench, so it runs on ChipInventor as-is. Killed mutants: canvas-style whole-bus enable,
+  C/D swapped, readback from DATAOUT, `1'b0` instead of `1'bz`, one pin stuck high.
+  **Upload `sim/build/upload/GPIO_PADS_CANVAS_standalone.v`** (GPIO_PADS + wrapper concatenated by
+  the runner — ChipInventor compiles one file per block). GPIO's own per-block canvas test needs no
+  Inout Pin: use plain Input/Output pins for `i_Pins_In` / `o_Pins_Out` / `o_Pins_Oe`.
 - ⬜ Ask the organizer how `pins_io[7:0]` is meant to be built on the canvas (the built-in Inout Pin
   is not per-bit, and custom `inout` ports aren't wired). Until then, the patch is the plan.
 

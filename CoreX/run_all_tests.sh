@@ -16,6 +16,11 @@ TIMEOUT=${TIMEOUT:-300}   # seconds per test; override with TIMEOUT=60 ./run_all
 
 python3 sim/gen_wrappers.py "$WRAP" || { echo "wrapper generation failed"; exit 2; }
 
+# Single-file version of the canvas test wrapper: ChipInventor compiles one
+# file per uploaded block, so GPIO_PADS must travel with GPIO_PADS_CANVAS.
+mkdir -p "$BUILD/upload"
+cat modules/GPIO_PADS.v modules/GPIO_PADS_CANVAS.v > "$BUILD/upload/GPIO_PADS_CANVAS_standalone.v"
+
 # name | testbench | source files (space separated)
 TESTS=()
 add() { TESTS+=("$1|$2|$3"); }
@@ -35,6 +40,7 @@ blk datapath_mux      modules/Datapath_Mux.v
 blk dmem              modules/dmem/DMEM.v
 blk gpio              modules/GPIO.v
 blk gpio_pads         modules/GPIO_PADS.v
+blk gpio_pads_canvas  "modules/GPIO_PADS_CANVAS.v modules/GPIO_PADS.v"
 blk imm_generator     modules/IMM_GENERATOR.v
 blk lsu               modules/LSU.v
 blk mult              modules/MULT_Unit.v

@@ -28,6 +28,7 @@ BLOCKS = {
     "dmem":              ("modules/dmem/DMEM.v",         {}, "u_dut"),
     "gpio":              ("modules/GPIO.v",              {}, "u_dut"),
     "gpio_pads":         ("modules/GPIO_PADS.v",         {}, "u_dut"),
+    "gpio_pads_canvas":  ("modules/GPIO_PADS_CANVAS.v",  {}, "u_dut"),
     "imm_generator":     ("modules/IMM_GENERATOR.v",     {}, "u_dut"),
     "lsu":               ("modules/LSU.v",               {}, "u_dut"),
     "mult":              ("modules/MULT_Unit.v",         {}, "u_dut"),
