@@ -89,9 +89,9 @@ which expects unidirectional blocks.
 3. ✅ **GPIO** + per-case and full testbenches, including the DATAIN-freeze test and the contention test.
 4. ✅ **Address Decoder** extension + full regression.
 5. ✅ **UART** + per-case and full testbenches, including loopback (`tx_o` → `rx_i`).
-6. 🟡 Integration ✅ locally. Canvas export ✅ wiring verified — ⬜ *(user)* rename pins `rx_i`, `tx_o`, `pins_io[7:0]` and re-export.
+6. ✅ Integration: local top + canvas export (`hdl_stage3.v`) both pass every system test — **46/46, 2026-09-24**.
    Test firmware taken **verbatim** from guide §1.3.2 (GPIO) and §2.3.3 (UART echo).
-7. **DAY-7 GATE — Part 1 fully green, or AXI is dropped. No negotiation.**
+7. ✅ **DAY-7 GATE — Part 1 fully green, or AXI is dropped.** Passed on day 4 (2026-09-24).
 8. If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.
 
 Order rationale: GPIO is small but exercises the entire new path (decoder, pin plumbing, canvas),
@@ -282,6 +282,15 @@ so they run unchanged on a canvas export:
   builds one copy per ROM (wiring untouched), then runs `tb_canvas_{isa,firmware,echo,gpio,gpio_follow}`.
   `./run_all_tests.sh canvas`. Port names are deliberately not fixed up, so a wrong pin name is red.
   `patch_hdl_pins.py` now also widens a 1-bit `inout pins_io` (with a warning).
+
+### 2026-09-24 — Part 1 complete: canvas re-export green (46/46)
+
+- Re-exported `hdl_stage3.v` differs from the previous export only by the pin fixes
+  (`inout wire [7:0] pins_io`, `rx_i`, `tx_o`). Full regression 46/46, including all five
+  `tb_canvas_*` tests on the canvas wiring (echo `20 → 20`, 24/24 bytes).
+- Remember after every future export: the runner patches `GPIO_PADS.pins_io` automatically for the
+  tests, but the file uploaded anywhere else (OpenLane, FPGA) must be patched too:
+  `python3 CoreX/sim/patch_hdl_pins.py hdl_stage3.v`.
 
 ## Guard rails
 

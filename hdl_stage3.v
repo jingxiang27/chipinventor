@@ -1198,9 +1198,9 @@ module top (
   output wire [31:0] o_PC,
   output wire [1:0] o_State,
   output wire o_RD_We,
-  inout pins_io,
-  input wire i_Rx,
-  output wire o_Tx
+  inout wire [7:0] pins_io,
+  input wire rx_i,
+  output wire tx_o
 
 );
 
@@ -1446,8 +1446,8 @@ IMEM_ECHO blk4637_66 (
 UART #(.TX_ON_TXDATA_WRITE(1)) blk4605_67 (
          .i_Clk (clk_i),
          .i_Rst (rst_i),
-         .i_Rx (i_Rx),
-         .o_Tx (o_Tx),
+         .i_Rx (rx_i),
+         .o_Tx (tx_o),
          .i_Data (w_48),
          .o_Data (w_67),
          .i_Address (w_70),
