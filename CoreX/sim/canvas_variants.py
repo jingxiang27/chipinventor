@@ -9,6 +9,8 @@
    the canvas wiring in particular, left untouched. So every system test
    runs against the wiring the canvas actually generated, whichever ROM was
    on the canvas at export time.
+3. Also writes raw_<rom>.v: the same but NOT pin-patched -- exactly what the
+   ChipInventor platform simulates -- for the testbench/platform/ tests.
 
 Port names are NOT fixed up: if the canvas pins aren't named as the spec
 says (rx_i, tx_o, pins_io[7:0]), the testbenches fail to compile, which is
@@ -31,21 +33,22 @@ def main():
         sys.exit(__doc__)
     src, outdir = Path(sys.argv[1]), Path(sys.argv[2])
     outdir.mkdir(parents=True, exist_ok=True)
-    text = patch_hdl_pins.patch(src.read_text())
+    raw = src.read_text()
+    text = patch_hdl_pins.patch(raw)
 
     # The IMEM is whichever included module feeds the decoder's i_imem_data;
     # simpler and robust enough: the one module whose name starts with IMEM.
-    imems = [m for m in re.finditer(r"module\s+(IMEM\w*)\b.*?endmodule", text, re.S)]
-    if len(imems) != 1:
-        sys.exit(f"canvas_variants: expected 1 IMEM* module in {src}, found {len(imems)}")
-    m, name = imems[0], imems[0].group(1)
-
-    for tag, rom in ROMS.items():
-        rom_src = (HERE.parent / "modules/imem" / f"{rom}.v").read_text()
-        body = re.search(r"module IMEM\b.*?endmodule", rom_src, re.S).group(0)
-        body = body.replace("module IMEM", f"module {name}", 1)
-        (outdir / f"canvas_{tag}.v").write_text(text[:m.start()] + body + text[m.end():])
-    print(f"canvas_variants: {len(ROMS)} variants of {src.name} (IMEM module {name}) -> {outdir}")
+    for prefix, t in (("canvas", text), ("raw", raw)):
+        imems = list(re.finditer(r"module\s+(IMEM\w*)\b.*?endmodule", t, re.S))
+        if len(imems) != 1:
+            sys.exit(f"canvas_variants: expected 1 IMEM* module in {src}, found {len(imems)}")
+        m, name = imems[0], imems[0].group(1)
+        for tag, rom in ROMS.items():
+            rom_src = (HERE.parent / "modules/imem" / f"{rom}.v").read_text()
+            body = re.search(r"module IMEM\b.*?endmodule", rom_src, re.S).group(0)
+            body = body.replace("module IMEM", f"module {name}", 1)
+            (outdir / f"{prefix}_{tag}.v").write_text(t[:m.start()] + body + t[m.end():])
+    print(f"canvas_variants: 2 x {len(ROMS)} variants of {src.name} (IMEM module {name}) -> {outdir}")
 
 
 if __name__ == "__main__":

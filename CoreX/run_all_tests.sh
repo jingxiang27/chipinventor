@@ -84,6 +84,12 @@ if [ -f "$CANVAS_SRC" ]; then
     add tb_canvas_echo        testbench/soc/tb_soc_echo.v        "$BUILD/canvas/canvas_echo.v"
     add tb_canvas_gpio        testbench/soc/tb_soc_gpio.v        "$BUILD/canvas/canvas_gpio.v"
     add tb_canvas_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$BUILD/canvas/canvas_gpio_follow.v"
+    # testbench/platform/: what to paste into ChipInventor. Run here on the
+    # UNPATCHED export (raw_*), exactly as the platform simulates it.
+    add tb_platform_isa       testbench/top/tb_isa.v               "$BUILD/canvas/raw_isa.v"
+    add tb_platform_firmware  testbench/top/tb_firmware.v          "$BUILD/canvas/raw_firmware.v"
+    add tb_platform_echo      testbench/platform/tb_platform_echo.v "$BUILD/canvas/raw_echo.v"
+    add tb_platform_gpio      testbench/platform/tb_platform_gpio.v "$BUILD/canvas/raw_gpio_follow.v"
   else
     echo "canvas export found but could not be prepared:"; cat "$BUILD/canvas_prep.log"; exit 2
   fi

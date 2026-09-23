@@ -292,6 +292,21 @@ so they run unchanged on a canvas export:
   tests, but the file uploaded anywhere else (OpenLane, FPGA) must be patched too:
   `python3 CoreX/sim/patch_hdl_pins.py hdl_stage3.v`.
 
+### 2026-09-24 — testbenches for the ChipInventor platform itself (50/50)
+
+The platform simulates its own **unpatched** hdl.v (GPIO_PADS.pins_io dropped), so tests that use
+`pins_io` can't pass there. What to paste into the platform, with the canvas IMEM block to use:
+
+| Testbench | Canvas IMEM block | Notes |
+|---|---|---|
+| `testbench/top/tb_isa.v` | IMEM_ISA | Stage 2 bench, unchanged; instance names unchanged in the export |
+| `testbench/top/tb_firmware.v` | IMEM_FIRMWARE | Stage 2 bench, unchanged |
+| `testbench/platform/tb_platform_echo.v` | IMEM_ECHO | 4 bytes (20, 0x55, 0xAA, 0xFF), 3.2 MB VCD (full echo test: 51 MB) |
+| `testbench/platform/tb_platform_gpio.v` | IMEM_GPIO_FOLLOW | Forces GPIO's `i_Pins_In`, watches `o_Pins_Out/Oe` via `` `GPIO_INST `` (= `DUT.blk4579_59`; update if the canvas renames it). Fails on the verbatim ROM, as it should |
+
+All four are run by the regression against the unpatched export (`raw_*` from `canvas_variants.py`),
+exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas` (per-block).
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**
