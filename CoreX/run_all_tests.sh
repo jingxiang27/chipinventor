@@ -73,6 +73,22 @@ add tb_soc_gpio        testbench/soc/tb_soc_gpio.v        "$S3 modules/imem/IMEM
 add tb_soc_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$S3 modules/imem/IMEM_GPIO_FOLLOW.v"
 add tb_soc_echo        testbench/soc/tb_soc_echo.v        "$S3 modules/imem/IMEM_ECHO.v"
 
+# Canvas export (../hdl_stage3.v, if present): the same system tests against
+# the wiring ChipInventor generated. sim/canvas_variants.py patches the pins
+# and swaps in each ROM without touching the wiring. `./run_all_tests.sh canvas`
+CANVAS_SRC=../hdl_stage3.v
+if [ -f "$CANVAS_SRC" ]; then
+  if python3 sim/canvas_variants.py "$CANVAS_SRC" "$BUILD/canvas" > "$BUILD/canvas_prep.log" 2>&1; then
+    add tb_canvas_isa         testbench/top/tb_isa.v             "$BUILD/canvas/canvas_isa.v"
+    add tb_canvas_firmware    testbench/top/tb_firmware.v        "$BUILD/canvas/canvas_firmware.v"
+    add tb_canvas_echo        testbench/soc/tb_soc_echo.v        "$BUILD/canvas/canvas_echo.v"
+    add tb_canvas_gpio        testbench/soc/tb_soc_gpio.v        "$BUILD/canvas/canvas_gpio.v"
+    add tb_canvas_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$BUILD/canvas/canvas_gpio_follow.v"
+  else
+    echo "canvas export found but could not be prepared:"; cat "$BUILD/canvas_prep.log"; exit 2
+  fi
+fi
+
 # A failure is a line that *reports* one. Deliberately not a bare "FAIL" match:
 # tb_firmware always prints the legend "(want 00000000 = PASS, FFFFFFFF = FAIL)".
 FAIL_RE='^[[:space:]]*(\[FAIL\]|FAIL|>> FAILURE)|FAILED|RESULT: (FAIL|TIMEOUT)|^ERROR'

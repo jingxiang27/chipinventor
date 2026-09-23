@@ -27,16 +27,22 @@ def patch(text):
     head, top = text[:banner], text[banner:]
 
     if not re.search(rf"\binout\s+wire\s+\[7:0\]\s+{PORT}\b", top):
-        sys.exit(f"patch_hdl_pins: top has no `inout wire [7:0] {PORT}` port "
-                 f"(name the canvas Inout Pin `{PORT}`)")
+        # Canvas pin labelled without its width ("pins_io" instead of
+        # "pins_io[7:0]") exports a 1-bit `inout pins_io`: widen it.
+        top, n = re.subn(rf"\binout\s+(?:wire\s+)?{PORT}\b", f"inout wire [7:0] {PORT}", top)
+        if n != 1:
+            sys.exit(f"patch_hdl_pins: top has no `inout ... {PORT}` port "
+                     f"(name the canvas Inout Pin `{PORT}[7:0]`)")
+        print(f"patch_hdl_pins: WARNING widened 1-bit `inout {PORT}` to [7:0] "
+              f"-- label the canvas Inout Pin `{PORT}[7:0]`")
 
     insts = list(re.finditer(r"\bGPIO_PADS\s+(\w+)\s*\((.*?)\)\s*;", top, re.S))
     if len(insts) != 1:
         sys.exit(f"patch_hdl_pins: expected 1 GPIO_PADS instance in top, found {len(insts)}")
     m = insts[0]
     if re.search(rf"\.{PORT}\s*\(", m.group(2)):
-        print(f"patch_hdl_pins: {m.group(1)}.{PORT} already connected -- nothing to do")
-        return text
+        print(f"patch_hdl_pins: {m.group(1)}.{PORT} already connected")
+        return head + top
 
     # Drop any canvas `assign pins_io... = C ? D : 1'bZ;` left by an Inout Pin
     # whose C/D were wired: it would drive pins 1-7 to 0 and fight the pads.

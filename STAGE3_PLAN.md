@@ -89,7 +89,7 @@ which expects unidirectional blocks.
 3. ✅ **GPIO** + per-case and full testbenches, including the DATAIN-freeze test and the contention test.
 4. ✅ **Address Decoder** extension + full regression.
 5. ✅ **UART** + per-case and full testbenches, including loopback (`tx_o` → `rx_i`).
-6. 🟡 Integration ✅ locally (40/40). ⬜ *(user)* rebuild on the canvas + export → verify.
+6. 🟡 Integration ✅ locally. Canvas export ✅ wiring verified — ⬜ *(user)* rename pins `rx_i`, `tx_o`, `pins_io[7:0]` and re-export.
    Test firmware taken **verbatim** from guide §1.3.2 (GPIO) and §2.3.3 (UART echo).
 7. **DAY-7 GATE — Part 1 fully green, or AXI is dropped. No negotiation.**
 8. If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.
@@ -267,6 +267,21 @@ so they run unchanged on a canvas export:
 2. Wire exactly as `stage3_top.v` (the "Stage 3" lines). GPIO/UART `i_Data` ← LSU `mem_data_o`.
 3. Pins: `rx_i` (Input Pin), `tx_o` (Output Pin), Inout Pin `pins_io` → `GPIO_PADS.pins_io` (C/D empty).
 4. Export → `python3 CoreX/sim/patch_hdl_pins.py hdl.v` → run the `tb_soc_*` bench matching the ROM.
+
+### 2026-09-24 — canvas export `hdl_stage3.v` verified
+
+- All 16 included modules identical to local RTL (decoder uploaded as `Addr_dec`, ROM as `IMEM_ECHO`;
+  the canvas passes `#(.TX_ON_TXDATA_WRITE(1))` to UART). Wiring vs `stage3_top.v`: every connection
+  identical except the expected dropped `GPIO_PADS.pins_io`.
+- With pins patched and named per spec, **all system tests pass on the canvas wiring**: echo 24/24
+  (`20 → 20`), Stage 2 ISA 47/47, Stage 2 firmware 10/10, GPIO verbatim, GPIO follow. Without the pin
+  patch, GPIO follow fails — the patch is necessary and the test notices.
+- ⬜ **Export still to fix on the canvas:** Inout Pin labelled `pins_io` exports 1-bit `inout pins_io`
+  (label it `pins_io[7:0]`); UART pins are `i_Rx`/`o_Tx`, spec says **`rx_i`/`tx_o`**.
+- **`CoreX/sim/canvas_variants.py`** + runner: if `../hdl_stage3.v` exists, the runner patches it and
+  builds one copy per ROM (wiring untouched), then runs `tb_canvas_{isa,firmware,echo,gpio,gpio_follow}`.
+  `./run_all_tests.sh canvas`. Port names are deliberately not fixed up, so a wrong pin name is red.
+  `patch_hdl_pins.py` now also widens a 1-bit `inout pins_io` (with a warning).
 
 ## Guard rails
 
