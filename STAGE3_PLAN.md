@@ -2,6 +2,31 @@
 
 Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
 
+## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
+
+- **New deadline: Wednesday 30 Sep 2026, midnight Malaysia time** (was 5 Oct). Top-10 teams announced ~1 Oct.
+- **AWS/FPGA implementation is NOT required for this delivery** — only the top 10 teams do it later.
+  **The organizer provides the AXI wrapper** ("OCL wrapper": RST 0x00 active-low, IN/DIR 0x04, OUT 0x08,
+  TX 0x0C, RX 64-bit circular FIFO at 0x10/0x14, current byte 0x18, PC 0x1C read hierarchically from
+  `u_PROCESSOR.w_PC_Output`, its own tri-state logic on `io_Pins[7:0]`). → **Step 8 (our AXI wrapper) is cancelled.**
+  FPGA core clock mentioned: **250 MHz** (UART CLK_HZ would then be 250e6 → divisor 2170; fits the 16-bit counters).
+- **No new OpenLane/GDS run.** Report: **PDF, max 7 pages**. Video: **8 minutes**.
+- **What must be delivered:**
+  1. GPIO + UART integrated with the core (✅ done), **updated block diagram on ChipInventor**, testbench run on ChipInventor.
+  2. Run the organizer's **test firmware** (they will hand over ~5 firmwares: ecu / gpio / test / uart / ui).
+     Their `test_firmware/main.s` (seen at 41:00): reads P3–P0, **`slli t0, t0, 4`**, writes P7–P4, then waits on
+     RXDONE and echoes — i.e. GPIO nibble copy + UART echo in one loop. (Confirms the guide 1.3.2 example lacked a shift.)
+  3. **Application**: define a use case (drone, stock market, …: inputs → processing → outputs via UART/GPIO),
+     write the **application firmware** (assembly + binary, built with the organizer's Makefile + riscv toolchain),
+     and **our own testbench** for it. Judged on creativity + feasibility; explained in the report, demoed in the video.
+  4. **Emulator adaptation**: specify the `./emu` command line(s) that would drive the application on the FPGA,
+     e.g. `./emu -d 0xF0 -i 0x02 -o 0x20 -t1 0x20 -r1 0x20` (order matters; each step runs one-by-one).
+     emu options: -d DIR, -i DATA, -o DATA (expected), -t1/-t2/-t4 transmit, -r1/-r2/-r4 receive (expected).
+- Toolchain: prebuilt riscv-gnu-toolchain (riscv-collab releases, Ubuntu gcc build), organizer Makefile does
+  assemble → link → objcopy → Verilog ROM + dump. Our `sim/rv32_asm.py` is bit-exact for RV32I base but the
+  submission should come from their Makefile.
+- Still unanswered: the `pins_io` canvas question; TRANSMIT vs TXDATA (our UART accepts both — safe either way).
+
 ## Context
 
 - **Stage 2 result:** 93.5/100 — Functionality 27/30, Report + Demo Video 16.5/20, Validation 50/50.
@@ -92,7 +117,7 @@ which expects unidirectional blocks.
 6. ✅ Integration: local top + canvas export (`hdl_stage3.v`) both pass every system test — **46/46, 2026-09-24**.
    Test firmware taken **verbatim** from guide §1.3.2 (GPIO) and §2.3.3 (UART echo).
 7. ✅ **DAY-7 GATE — Part 1 fully green, or AXI is dropped.** Passed on day 4 (2026-09-24).
-8. If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.
+8. ~~If green: AXI slave FSM + register file → BFM → end-to-end round-trip → `emu`.~~ **Cancelled 2026-09-24: organizer provides the AXI wrapper; FPGA only for top-10 teams.**
 
 Order rationale: GPIO is small but exercises the entire new path (decoder, pin plumbing, canvas),
 de-risking shared infrastructure before UART's real complexity lands on top.
