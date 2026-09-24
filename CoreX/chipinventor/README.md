@@ -11,5 +11,6 @@ Paste the file as the design's hdl.v, then paste the matching testbench.
 | `hdl_org_gpio.v` | organizer's gpio.s | `testbench/soc/tb_soc_org_gpio.v` | `tb_soc_org_gpio PASSED` |
 | `hdl_isa.v` | Stage 2 ISA test | `testbench/top/tb_isa.v` | `ISA TEST PASSED` |
 | `hdl_firmware.v` | Stage 2 official firmware | `testbench/top/tb_firmware.v` | `RESULT: PASS` |
+| `hdl_flood.v` | **KelantanFloodLink flood terminal** | `testbench/platform/tb_platform_flood.v` | `tb_platform_flood PASSED` |
 
 Regenerate after any RTL or ROM change: `cd CoreX && python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor`.

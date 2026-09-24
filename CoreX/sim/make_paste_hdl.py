@@ -36,6 +36,7 @@ ROMS = {
     "echo": "IMEM_ECHO", "testfw": "IMEM_TESTFW", "org_gpio": "IMEM_ORG_GPIO",
     "echo_guide": "IMEM_ECHO_GUIDE", "gpio": "IMEM_GPIO", "gpio_follow": "IMEM_GPIO_FOLLOW",
     "isa": "IMEM_ISA", "firmware": "IMEM_FIRMWARE",
+    "flood": "IMEM_FLOOD",
 }
 # `module`/`endmodule` only at the start of a line, so a comment that merely
 # mentions "module X" (like this file's own header) is never taken for one.

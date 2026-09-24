@@ -389,6 +389,20 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
 - **Spec: `docs/superpowers/specs/2026-09-25-flood-terminal-design.md`** — commands, bytes, pins,
   behaviour, and the test scenarios with real CRC values. ⬜ user review → implementation plan → build.
 
+### 2026-09-25 — flood terminal application built (plan docs/superpowers/plans/2026-09-25-flood-terminal.md)
+
+- **Firmware `CoreX/firmware/flood_terminal.s`** (406 words, ROM `IMEM_FLOOD.v`): CRC16-checked 4-byte packets,
+  calibration (`mul`), JPS classes for Sg. Kelantan di Air Mulih, rapid-rise siren, edge-triggered acknowledge,
+  8-entry Hamming-SECDED log with scrubbing, fault injection, remote threshold update with order check, STATUS,
+  inter-byte resync timeout. Bit-identical to the GNU toolchain build (`cd CoreX/firmware && make check`).
+- **`tb_soc_flood`**: 207 checks (S1–S13 of the spec, incl. codeword layout vs spec 8.8); prints a
+  `VERIFIED ./emu …` line per step → `CoreX/sim/build/tb_soc_flood/run.log` (the emulator deliverable).
+  Also passes on the canvas-wired paste design (`tb_canvas_flood`). Platform version `tb_platform_flood`
+  (115 checks, 24 KB waveform). `sim/mutate_flood.sh`: 8/8 firmware mutants killed.
+- **ChipInventor without rewiring:** `CoreX/chipinventor/hdl_<rom>.v` (+ README) are complete designs to paste
+  (canvas wiring, pins_io connected, UART TRANSMIT-only, blocks = repo RTL). `hdl_stage3.v` is now that design
+  (echo ROM). Regenerate with `python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor`.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**
