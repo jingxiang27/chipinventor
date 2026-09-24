@@ -1,0 +1,582 @@
+# Class/Video.mp4 -- Stage 3 kickoff lecture (Pedro Henrique Botelho, Matheus Santos Souza)
+# Machine transcript: faster-whisper 'small', run locally. Expect mis-heard words ('wart'/'URT' = UART, 'his five'/'RIS5' = RISC-V, 'fifl' = FIFO, 'doot' = DUT).
+
+[05:40] Hi everyone, believe me for you guys, hope to see you again and I always talk about what's going to be in the next stage.
+[05:53] Even though some of you are not going to be in this stage 3, you can try it by yourself to do it, to improve your skills.
+[06:04] You have to get news from each one teams that you had around the 36 submitted their projects.
+[06:17] So we are right now trying as soon as we can to be judge to do it to your projects and select the 20 best teams to present to you and to go first to the next stage.
+[06:37] We are really happy because we had really, really good projects.
+[06:47] Most of you are able to do all the specifications we required because the teams need to bring more bacteria and more hard evaluation type to judge the best of the groups.
+[07:14] Just to explain to you to be more fair possible in judgment, we were judging the same project by two people.
+[07:26] We want to have two reviews, two evaluation from our team here.
+[07:34] So your final score is going to be a compose of the first and the seventh evaluation materially of our team here.
+[07:43] And this is the idea to be more fair to you and be more, and are really, really okay evaluation for your projects.
+[07:57] So this is a new one I'm going to bring to you. Hopefully by tomorrow I'm not going to spend anything that I hope by tomorrow, in Brazil time, we're going to be able to identify tomorrow in Brazil time.
+[08:15] We're going to be able to launch the groups.
+[08:18] So you can check it on the technology platform if your group was approved.
+[08:25] It's going to be approved.
+[08:28] And we're going to be fair for the next stage, stage three.
+[08:32] This three is going to be a little more intense, I would say, because we're going to have a small time and from stage three we're going to select the 20 best teams to be able to go with us to the demo day.
+[08:52] And I have good news.
+[08:54] Aysan did a really great job and good partnership and received a sponsorship to be able to host you in a hotel during the previous day of the demo day.
+[09:12] So between October 60 and 17, the 10 left team will be able to go to Kuala Lumpur and have a space to sleep a hotel there.
+[09:24] So this is a really, really good news.
+[09:26] We're going to you guys. Hope you guys enjoy it.
+[09:29] And I think this is something awesome that I want to do to you, to motivate you to engage your energy brand of us.
+[09:40] And this third stage, it is going to bring a whole idea of what's going to be the third straight stage.
+[09:49] And right now, we're going to start early this stage three to save time, to use more, this small time to build your approach to develop your approach correctly.
+[10:08] Okay, because this is true.
+[10:11] I'm sure it's the deadline, but we really, really small time was supposed to be at maximum 14, 14 days, 13 to 14 days.
+[10:26] So I hope you can do a friend best style.
+[10:30] So we need to really be tracked.
+[10:33] We need really to put energy on this stage three.
+[10:37] And because the stage three was really more hard to save but more context because we're going to be able to a lot of different environments.
+[10:49] The AWS, the machine environments, the chip environment, the emulation environment.
+[10:56] And because all of it really came for me to explain to you.
+[11:03] So we will start today by the end of this meeting, which we will be able to start your project already and do what we're going to explain.
+[11:13] At least the first part of stage three.
+[11:16] And by next Monday, we're going to continue to explain to you.
+[11:20] And hopefully by next next week, we're going to watch the official, don't die if you're out of specifications, but you can always start in your projects to save time to start early and need more time to do everything we require you on this stage three.
+[11:39] Okay, that's so we'll pay you.
+[11:41] Thank you for this. Thanks so much to prepare this awesome presentation. I have so much to fill us in the stage three.
+[11:49] And let's enjoy the lecture and say station because it was really, really helpful for you to understand the whole overview of all this stage three.
+[12:02] Okay, so thank you so much to Kevin first to see the lecture and hopefully we'll try.
+[12:11] Hello everyone.
+[12:13] We're going to start now the presentation as Mattil said.
+[12:19] And you all present here. Everyone is hearing me a lot in clear.
+[12:24] It's not this.
+[12:28] Okay, okay. Mattil, can you please record this presentation.
+[12:33] Yes, that's three important two parts.
+[12:36] Yeah.
+[12:37] Okay, so we're going to start with the next steps in the development of the SOC, the SOC, the RVBL2.
+[13:15] And some of you guys use a different name. That's okay. That's actually very great.
+[13:21] It shows the creativity of you.
+[13:25] A few people and it's a good thing to think about good names for our projects.
+[13:34] To be honest, I'm not very good at it. So it's a nice thing.
+[13:41] So what did you do on two now?
+[13:45] You did a piece five or that execute the base structure set and execute some extensions, CRC, multiplication, etc.
+[14:00] That's very good. But the processor can't do very much if it doesn't have a input output system.
+[14:12] So if it doesn't have some way to get data from outside and put some data to outside, you won't almost do anything.
+[14:25] So the second step in developing a system like this is getting to add the IO system.
+[14:36] So in the phase three of the experience, the championship experience, you will get to add referrals to your system
+[14:50] and get some real applicability.
+[14:55] So what do you have in your IP? You have a thought and a reason.
+[15:00] What you're gonna have later on? You're gonna have serial inputs and outputs, as of end, some pins to general purpose IO.
+[15:17] So you can receive serial data, you can add a sent serial data, and you can read buttons and output to LEDs, etc.
+[15:31] So you're gonna pick your core, this one, your memories, this one, your address decoders, this one, and add the peripherals.
+[15:47] So this layer, this last phase is all about adding the peripherals and extending your core functionality.
+[15:56] So your core has a new stage, control unit has CRC, has multiplication, has all of the capabilities of our S5 processor.
+[16:08] And now it's gonna have more capabilities and it will look a lot more like a professional microcontroller.
+[16:20] So you're gonna have GPIO that the core controls, that controls 8 pins.
+[16:31] So you can put the second pin in high level and the other pins to your panel.
+[16:38] You can put in low level or you can read from them.
+[16:43] And the wart is gonna control this serial pins.
+[16:48] So you can, for example, read user input, you can send some output to the user.
+[16:57] So it's gonna be very fun to implement those things.
+[17:02] As you remember, you had an address decoder to read from memory, the data memory and instruction memory.
+[17:12] What's gonna differ is that you're gonna have the wart and GPIO as well.
+[17:18] If you see here, you don't have the byte right for them because they are 4 byte lines.
+[17:28] And for every operation, you can't do a, for example, the wart has 4 bytes.
+[17:37] You can't read the single part of the wart. You can only read all of the word and once.
+[17:44] So you have the zero position, that's the first register.
+[17:49] Fourth position, that's the second register and so on.
+[17:53] So you won't need the part right here, but the rest remains the same.
+[18:00] And the memory mapping is gonna change a little. You're gonna stay with this those two and add those two here.
+[18:11] And so the decoder must know that if you only put an address that starts with F and end with 4, it's 4 GPIO for example.
+[18:24] So you're gonna have to remap your map.
+[18:28] So I'm gonna give you a quick introduction to the peripherals.
+[18:35] Then I'm gonna tell you about how it's gonna go.
+[18:40] So you have only two, the GPIO and the wart.
+[18:45] And the GPIO controller is basically the pin controller in out control.
+[18:50] It can control up to this implementation, can control up to 32 pins.
+[18:57] The general purpose input-output-pins. We call this general purpose input-output GPIO for short.
+[19:07] And we are only gonna use 8 of those 32 for the IP to not be so huge.
+[19:20] And you're gonna have those 8 pins. If you come back here, you're gonna see there, 8 pins.
+[19:31] And those 8 pins are controlled by registers.
+[19:35] So you're gonna have registers, those 3 that can control the direction.
+[19:40] If the pin is input or output, so it's IO and B1 or another.
+[19:46] I'm on the register to read and on the register to write.
+[19:52] And the pins are bidirectional. This is a challenge.
+[19:58] It's not so simple to pull out.
+[20:02] So you're gonna have to do some research how to do a bidirectional.
+[20:09] It's in-out on the log. It's hard of the challenge to use it.
+[20:18] Because it brings some challenges.
+[20:22] And for example, if you want the pin 0 to output data, then you have to configure this register.
+[20:31] For it to be an output pin. So you're gonna use this register.
+[20:36] But if you want it to be an input, you have to configure this here and use this line.
+[20:43] So it's... the control is based on the registers.
+[20:53] There is some architecture things we could bring to the table.
+[21:00] For example, we have only one data register.
+[21:05] Having some basic protection.
+[21:10] Like basic control. Excuse me. Like dry force.
+[21:14] We're not gonna have this so that it remains simple.
+[21:19] So the only protection I have here, for example, is against bus contention.
+[21:27] That's it. The bus can only be driven by only one source.
+[21:33] So it's by direction. So you can read from it and output to it.
+[21:38] You can't, for example, have two driving forces to this bus.
+[21:45] So you're gonna have to implement this protection.
+[21:49] Like, for example, a drive buffer to protect it.
+[21:54] I'm gonna show you a recommendation later on.
+[21:57] So, sorry. You're gonna have two registers.
+[22:02] Output 1, input 1, and direction 1.
+[22:06] The output 1 is the data out. It's in the offset 0.
+[22:11] So if you pick the base address, that's it.
+[22:14] F, 0, 0, 0, 0, 0, 0, 0. That's the base plus the offset.
+[22:23] That's 0, 2. You're gonna have to be able to access this guy.
+[22:28] And this guy has 32 bits, but as we only have 8 pins, we're gonna use only 8 bits.
+[22:37] And each bit map to a pin.
+[22:43] So bit 0 maps to pin 0, bit 1 maps to pin 1, and it's later on.
+[22:49] So if you set the bit 0 to 0 and pin 0 is an output,
+[22:56] so the value is gonna be 0, it's gonna be 0 volts at the output.
+[23:03] If pin 1 is output as well and you put 1 in bit 1 of data out,
+[23:10] then it's gonna output 1 that's 3.3 volts, or 1.8. It depends.
+[23:21] So the data out sets the logic level in the GPOP if they are output.
+[23:29] So we're gonna configure this here.
+[23:32] For the other part, we have the input register data in.
+[23:39] It's in the offset 4. That's it.
+[23:42] F, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.
+[23:49] So this address maps to this guy.
+[23:53] So if you have a button and this button is sending one to the bit 4, to the bit 4, bit
+[24:02] 4, and bit 4 is in plus, then the bit 4 of the variant is going to have the value 1.
+[24:13] And you have to put it as input in the dotted direction.
+[24:17] In the dotted direction registers, basically configure the pins as input and output.
+[24:23] So we have 8 pins here.
+[24:26] If the bit 5 is 1 and the other are 0, then the bit p5, that's p5, is output and all of
+[24:40] the other 7 pins are input because it's 1 for output and 0 for input.
+[24:47] So if the p5 is 1, then it's output.
+[24:51] Before bit 3, bit 0, 1, 0, bit 6, and bit 7 are input because they are 0.
+[24:59] So GPIO has this to those 3 registers.
+[25:06] Obviously, as we talked about in the last lecture, each pin has to be controlled.
+[25:16] So we have a flip flop to control each pin.
+[25:22] If the register is a bunch of flip flops, then the dotted register is, for example,
+[25:33] 32 bits, it has 32 flip flops, the 8 flip flops that is lower.
+[25:39] Each one of them controls a register.
+[25:43] So the flip flop 0 controls the pin 0, flip flop 1 controls the pin 1, and so on.
+[25:51] The same thing applies here.
+[25:54] Let me clear the screen.
+[25:57] So if WG is 1, let's put here 1, then it enables this guy and disable this guy.
+[26:07] So he picks whatever has here and puts it to the output, but see that it doesn't enable
+[26:15] reading for this guy.
+[26:19] Similarly, if I put 0 here, it doesn't enable this guy, but enable this because it's negated.
+[26:35] So it picks the data from here and puts it to here.
+[26:39] Why is this important?
+[26:41] Let's say I have a pull down here.
+[26:54] So if this guy is sending 1 to the input and I am sending 0, for example, it's going to have
+[27:03] a plus contention, it's going to have a conflict here.
+[27:08] So this guy is a basic protection.
+[27:10] We're going to have this kind of buffer protection here.
+[27:16] So it's important.
+[27:20] I brought some examples to show you guys.
+[27:24] This is the first example.
+[27:26] So we have here the definitions, the function, and we have here the configuration, and we
+[27:35] have here a look.
+[27:37] So we read this little.
+[27:39] So we define some things, we set up the registers, and we do some reading right here.
+[27:51] Let me show you how it's done.
+[27:55] So first thing is that assembly programming is quite hard, so we define some things here.
+[28:04] Oh, that's the wrong one.
+[28:07] So we define some things here to better help us doing the programming.
+[28:16] So if I only use numbers, I'm going to get lost in a big program.
+[28:24] So we define concepts.
+[28:27] That's it.
+[28:28] If I use this name, then he will layer on change it for this.
+[28:35] So it's better to do it this than this.
+[28:37] That's the thing.
+[28:41] And for I to use the pins, I first have to configure them.
+[28:47] Okay, so the first thing is I have to say to dot the deer.
+[28:53] If you are input or output.
+[28:55] So I'm going to pick the base, the base is here, and some with the offset, the offset
+[29:00] here.
+[29:01] If you guys remember, we put the offset here.
+[29:05] So I don't want to use numbers.
+[29:08] I'm going to use names.
+[29:09] So the name dot deer is 8.
+[29:12] It's the same thing.
+[29:13] So I'm going to pick f 0000, some with 8.
+[29:18] If you guys come back here, 8 is the dot deer.
+[29:23] So I'm going to load it.
+[29:25] I'm going to change it only what I want and save it back.
+[29:29] This is what we call read, modify.
+[29:34] Right.
+[29:35] It's a very common thing in the end by the systems.
+[29:41] If you want, you can just write it.
+[29:46] But if you have, for example, something here you wanted to keep, you don't want to scarves
+[29:55] and work.
+[29:56] So you have to do it.
+[29:57] So we are at the start, but imagine you are in the middle.
+[30:03] And for example, you have this value in the registry.
+[30:09] And you only want to change this guy.
+[30:13] So you have to use an operation to change only the 31.
+[30:20] We can discuss it more later, but the basic embedded system built.
+[30:27] So it starts 0.
+[30:29] So what are we going to do?
+[30:31] We're going to put 1 on those guys.
+[30:35] Why?
+[30:36] Because I want the before, the 5, the 6, and the 7 to be output.
+[30:41] And P0, 1, 2, and 3 to be input.
+[30:45] So I pick this value, inputs here.
+[30:49] So now I have what I want.
+[30:53] I set the direction.
+[30:55] Next thing I'm going to do is read from the input.
+[31:01] The input is the 4, the 4 bits that are lower.
+[31:10] And the output is the 4 higher.
+[31:14] So for example, let's see.
+[31:20] Let's say I do this.
+[31:24] So this is the configuration.
+[31:26] And let's see if I press the button in P1.
+[31:34] So we're going to have this.
+[31:38] So this button press.
+[31:40] I want to pick the bits and throw them to the outputs to this.
+[31:46] See?
+[31:47] How can I do it?
+[31:49] I read the data in.
+[31:51] It's going to provide me this.
+[31:53] Then I shift this guy to the left, to the left, by 4.
+[31:59] So I shift to 0 to the left.
+[32:04] It's a logical shift by an integer that I need it.
+[32:09] Then it is a 4.
+[32:13] So now I have this.
+[32:16] And I write it to the output.
+[32:18] So I read the data in and wrote the output.
+[32:22] Then I will go to the loop and try again.
+[32:26] It's as simple as that.
+[32:30] Some questions up until now, you can ask them away.
+[32:37] If you have some questions, you can ask if you're not understanding anything.
+[32:41] Please say it's quite a long run.
+[32:48] OK.
+[32:51] If we had some time at the end I can execute this.
+[32:54] See?
+[32:55] But it's not the video.
+[32:57] It's a simple set.
+[33:02] So let's go to the Wart1.
+[33:07] The WartController has the same idea, a peripheral that the core controls that do something.
+[33:22] What this does is implement the Wart protocol.
+[33:27] So you will use this format.
+[33:29] That's it.
+[33:30] 8 Wits, nobody beats.
+[33:32] And it won't stop.
+[33:33] Start it.
+[33:35] It will start in IEL.
+[33:38] Then you're going to have a start bit.
+[33:40] You're going to have your data package.
+[33:43] Then you're going to have a stop.
+[33:46] And you're going to...
+[33:47] This is 0.
+[33:51] This is 1.
+[33:52] This is 8.
+[33:53] Don't have parity.
+[33:56] That's it.
+[33:57] So this is Wart protocol.
+[33:59] You guys had seen it before.
+[34:01] It's full of Wits because you have 2 bits.
+[34:05] Simultaneously, you have the TX and the RX.
+[34:09] You have 2 FIFLs, one for the RX and one for the TX.
+[34:15] And you don't have oversampling.
+[34:17] If you guys want a clinical oversampling, I don't say a problem.
+[34:21] But here you don't have to oversample anything.
+[34:25] Okay.
+[34:26] If you guys don't know what oversampling is, I can bring a lecture later on.
+[34:34] Let's talk about it.
+[34:36] It was okay.
+[34:37] And you have 3 registers to control the transmission, control the communication.
+[34:46] One for the control and two for the data.
+[34:51] If you're going to transmit the data, you put it here.
+[34:54] The data you receive is here.
+[34:58] And to control the communication, you use this guy.
+[35:01] The base address you're going to want to come back here.
+[35:07] The base is this.
+[35:10] You have to keep this in mind in hardware development and in software development.
+[35:16] Okay.
+[35:17] Let's see the first one, the TX data.
+[35:20] And if you want to transmit a byte via the TX pin, then you have to put the data
+[35:25] here.
+[35:26] You put the data here.
+[35:29] But the data being here doesn't say much.
+[35:32] You have to accept the transmit bit in the control register.
+[35:37] So in that control register, that's the bit that transmit data.
+[35:42] That is a lot of ways to do this.
+[35:46] If you want later on to change this in your own time, you can.
+[35:53] But for this challenge, this is the way to go.
+[35:56] But what could we do?
+[35:59] Just some heat, some processor do this.
+[36:04] If you write to this field, then it's automatically transmitted.
+[36:11] We're not going to do this.
+[36:12] You have to transmit it manually.
+[36:14] Why?
+[36:15] Because we are going to do this.
+[36:17] It's a project definition.
+[36:22] If you are transmitting something, you can receive it as well.
+[36:27] So you have the TX data, sorry, the Rx data.
+[36:32] The data you receive is going to be here.
+[36:35] So you can transmit and receive it at the same time.
+[36:41] And the control registers controls the operation.
+[36:45] So it holds state, start the control bits.
+[36:50] If you have a data in the test data and you want to transmit it, you have to put
+[36:55] one here.
+[36:58] You put one here in the first clock cycle.
+[37:03] In the second clock cycle after it's written, it will transmit what's in TX data.
+[37:12] And this will be cleared.
+[37:13] So it's manually set and automatically cleared.
+[37:17] Remember this.
+[37:19] So you, the software, set it and the hardware cleared.
+[37:26] When you are done transmitting, the hardware is going to set the flag, the TX done this
+[37:38] one.
+[37:40] So when it's done transmitting, it's going to set a flag.
+[37:46] And when you transmit again, it's going to get cleared automatically.
+[37:52] So it starts at one because it's done.
+[37:56] So you transmit, it's going to zero.
+[37:59] After the transmission, it's going to one.
+[38:03] And the transmission is started again, so zero.
+[38:09] After it's done to one.
+[38:11] So here and here there is a transmission cleared.
+[38:18] So it's automatically set clear.
+[38:20] And for the reception, you have the RX done.
+[38:25] And let's say you aren't doing anything.
+[38:31] So you aren't resetting and receiving anything.
+[38:37] The RX done flag is zero.
+[38:40] When you receive something, it's going to go to one.
+[38:44] So it's automatically set when you receive something.
+[38:48] But what we think of this project, for this to go to zero, you have to manually clear it.
+[38:59] So you have to go in this bit and put zero.
+[39:02] So it's automatically set and manually clear.
+[39:06] Why?
+[39:08] Because when you receive it, the flag has to be up until you realize it and you read
+[39:14] the RX data.
+[39:17] We could make it be automatically cleared.
+[39:20] Yes, but it's going to give you a little trouble to do it.
+[39:24] So this is a simpler way.
+[39:26] So we're aiming for the simple.
+[39:30] So transmit via here, check if it's transmitted via here, check if it's received via here.
+[39:40] And this is the diagram.
+[39:42] So you pick what's coming.
+[39:46] And the receiver, when it's done, it signals it here.
+[39:50] It's a simple pulse.
+[39:53] It gives a pulse and it's going to register a label here.
+[39:59] Let me write it again.
+[40:02] So for you guys to understand, he gets the serial signal here, puts to the receiver.
+[40:14] The receiver I'm going to put the value here and it's going to send a pulse to the don bit.
+[40:22] And the don bit is going to register it.
+[40:25] So it sends a pulse and the data register.
+[40:28] Safety here.
+[40:29] You put the data we want to transmit here, the transmit bit here, so it picks this
+[40:35] guy and transmit by the bit.
+[40:40] And then it's done here, signal it here with the don flag.
+[40:48] Really simple.
+[40:50] As for the example, it's the same thing.
+[40:54] We're going to have the...
+[40:59] We're going to have the...
+[41:02] The file definition here.
+[41:04] So how can we receive data?
+[41:08] So when the data is received, it's going to be put in this RX data.
+[41:16] But I can't just read it from the get go.
+[41:20] I have to wait for this data.
+[41:22] So I have to read the control register.
+[41:29] Next, I have to wait this bit to be one because when this bit is one, then the data is
+[41:38] ready.
+[41:39] So I'm going to do an end.
+[41:43] What's the end does?
+[41:44] He basically zero everything but the ones I put here.
+[41:49] So two if you guys remember is zero, one, zero.
+[41:54] He puts zero here, one here, and zero is a mask.
+[41:59] So basically he masks this bit and this bit and only check this one.
+[42:08] So it's checking the RX don bit.
+[42:14] If it's zero, it's because this guy is zero and he does a branch.
+[42:20] So if it's zero, he checks again.
+[42:24] This guy's one, the cooperation is not equal anymore.
+[42:30] So he just put the next line.
+[42:33] So while the RX don is zero, he keeps in this loop pulling, pulling, pulling until it's
+[42:43] not zero.
+[42:44] It's done.
+[42:45] So he clears the control register.
+[42:49] Why?
+[42:50] Because it's mentally clear.
+[42:52] Then he can receive the data.
+[42:54] So it does a polling here.
+[42:57] A more advanced SOS sock would have interactions.
+[43:03] After he received the data, he has to transmit it but he needs to wait for it.
+[43:09] So same thing with the control register.
+[43:16] Wait until the text on this one.
+[43:19] Pull, pulling, pulling, pulling.
+[43:23] When this bit is done, you can pick whatever you read here and send to the TX data.
+[43:33] So we're gonna pick in the transmitted data and transmit it again.
+[43:40] It's an echo.
+[43:43] So if I send the character Z to this core, it's gonna pick Z and send it back.
+[43:51] It's what we call the echo.
+[43:53] It's an echo.
+[43:55] If we remember where the echo in the data, it basically picks what I give and give it
+[44:05] back.
+[44:06] It's the same thing.
+[44:09] What's for is to transmit this, we have to enable the transmit bit.
+[44:16] So read whatever is in control, but want to transmit and store it back.
+[44:30] So we wait for X to be done, read the data.
+[44:39] Wait for X to be done, put the data, transmit it, then go to the start again.
+[44:47] So that's it.
+[44:50] So this is a simple work framework.
+[44:54] We can even put that together if you want.
+[44:57] GPIO and work.
+[44:58] So here at first he read the parts and write the last, then he does the echo part.
+[45:05] You can do all sorts of things.
+[45:09] You guys have some questions.
+[45:12] Feel free to ask them away.
+[45:16] If not, I'm gonna continue in the presentation.
+[45:21] We have just one more thing to discuss.
+[45:25] Okay.
+[45:26] This is gonna be recording, so we can watch it again.
+[45:30] And we are gonna come back to these concepts later.
+[45:36] So the SOC is our device under test.
+[45:43] As you guys already did, you have to build test pages to test it.
+[45:48] So the test page, if you guys remember, it creates inputs and verifies the outputs of
+[45:57] the device under test.
+[46:00] So for test this SOC, you are gonna have additionally to the test page the firmware.
+[46:09] What does, what an optimal firmware does here?
+[46:15] He tests the inputs and outputs.
+[46:17] He picks the inputs and throw it to the output.
+[46:21] So the optimal firmware for us is this one.
+[46:27] This input throws the output.
+[46:30] This input throws the output.
+[46:32] So it's the optimal firmware, this one.
+[46:37] So we are gonna have to build a test page that picks inputs, throws the dots and verifies
+[46:44] the output.
+[46:45] So if we put 0, 1, 0, 1 in the input bits, we want to read 0, 1, 0, 1 in the output bits.
+[46:58] If we put the character A, then B, then C, and RX, we want to read A, B, and C, and
+[47:09] CHEX because it's picking the input and throwing the output.
+[47:14] So this is the first firmware that you need to test.
+[47:19] Later on you will have to implement your own firmware.
+[47:23] For example, read and something that is being sent to you, calculate the CRC, calculate
+[47:34] some multiplication that sent back.
+[47:36] That's the same thing.
+[47:38] You're gonna implement a firmware, give him some inputs and test the outputs.
+[47:45] I think I liked it in some projects that I would expect was for you to do comparisons
+[47:53] in the test bench.
+[47:54] Some test benches don't compare anything.
+[47:58] And this is bad.
+[47:59] The test bench has to be able to compare things.
+[48:05] You have, if you want, I want you to do this, build self-checking test benches.
+[48:18] You guys want to learn about it?
+[48:23] This self-checking test bench is very important because this way you don't have to be reading
+[48:32] the log or reading the way for it's already there.
+[48:41] It already said if it's okay or not.
+[48:46] After you simulate everything, so everything works, then you have to go to the FPGA.
+[48:53] So it's the same thing.
+[48:55] In the FPGAs you're gonna have inputs and outputs.
+[48:59] But in the AWS, I'm spelling correctly, but in the AWS FPGAs you only have a remote access.
+[49:12] So what can you do with this?
+[49:16] You can have comments you can use.
+[49:22] Why?
+[49:24] Because your device under test is gonna be in the FPGAs and the AWS shell is gonna connect
+[49:34] to the FPGA by AXI leads.
+[49:43] So this is an interesting thing.
+[49:48] Inside of it is gonna have your RISC-5 SoC.
+[49:55] But outside of it you only have this guy to work with.
+[49:59] So how can we do this?
+[50:01] Test the inputs and outputs when we only have this guy.
+[50:05] So how can we set the inputs and outputs correctly?
+[50:13] Let's think about the simple firmware that does the echo.
+[50:17] We're gonna have to create a wrapper.
+[50:20] What this wrapper does, it picks the AXI comments, it puts them to the device.
+[50:30] So how does it work?
+[50:33] Let's see, this is the FPGA.
+[50:35] All of this.
+[50:38] The remote shell is here.
+[50:44] The remote shell.
+[50:48] And here is the protocol.
+[50:53] So you remotely are gonna give comments to this shell.
+[50:59] This shell is gonna pick those comments, interpret them and send comments via AXI or AXI.
+[51:10] The top is gonna interpret these AXI comments and send the inputs to the device under
+[51:18] test.
+[51:19] For example, if I say to the shell, send a character via a word, then the top is gonna
+[51:27] interpret the comment and send via AXI in the character.
+[51:33] And it's gonna check the output as well and send back to the shell.
+[51:38] So we're gonna have this wrapper that converts this protocol to the doots and that converts
+[51:47] the doots to this protocol for you to see it.
+[51:50] So it's all emulated, so you don't have to worry about it.
+[51:55] So we're gonna have this emulator.
+[51:58] How do we do it?
+[51:59] It's a program that runs on Linux.
+[52:06] So you can write like .emu and you can say, hey, send a transmit the 520 and check
+[52:16] if the receiver by this 420, for example.
+[52:19] So my FPGA can, for example, duplicate it.
+[52:26] So my firmware duplicate it.
+[52:28] If it's the echo, then you're gonna have to check for 20.
+[52:32] So you're gonna say, transmit this and receive, check if the receiver gave you this.
+[52:40] So it's gonna give the FPGA and check the output.
+[52:46] Inside the FPGA, what you have, the top that transmit from AXI to the doots level.
+[52:55] And inside the doot, you're gonna have the RIS5, the GBIO, large and XF.
+[53:03] So your turn is gonna be what?
+[53:07] You're gonna implement the firmware, the profiles, sorry, the test batches to test them.
+[53:15] Later on you're gonna put a metro firmware and try it on the FPGA.
+[53:20] What I'd say to you guys, first make sure these guys work.
+[53:25] When everything works, go to the FPGA.
+[53:29] This is the basic flow.
+[53:33] You only go to the FPGA when everything works.
+[53:36] Why?
+[53:37] Because if something here doesn't work and you go to the FPGA, you're gonna be
+[53:41] stuck.
+[53:42] And you're gonna have a lot of problems.
+[53:45] So it's more performatic to do everything you can while you're here.
+[53:53] Okay?
+[53:54] So this is our workflow for this next step, this phase three.
+[54:00] You're gonna use this.
+[54:02] And later, going with a communication with the FPGA.
+[54:07] With the FPGA you have this top that communicates with the shell by AXI and with the boots with
+[54:15] the common pins.
+[54:18] That's it.
+[54:19] RX, clock, reset, TX and the pins.
+[54:23] Okay, that's it.
+[54:25] If you guys have something to say, say now or you can say later, watch this and
+[54:32] look.
+[54:35] Oh, if you already met the room.
+[54:42] That's the thing.
+[54:45] Let's say that you want to implement interrupts.
+[54:50] But it can make our, the correction, the testing of your ship harder because some things
+[55:03] in the data back will change.
+[55:06] And it can be hard for us, the people that has to read to try on your product.
+[55:16] So if you want implemented interrupt, I can check with the leadership, but I would recommend
+[55:23] you do in a second folder, like, hey, I did our US, but I didn't work.
+[55:30] So put in a separate folder.
+[55:33] So it's like a, not required, but a nice thing, a nice touch.
+[55:40] So just show you, you learn about it.
+[55:45] Okay.
+[55:46] Some other questions guys, but a nicely question.
+[55:54] Thank you.
+[55:55] Other questions?
+[55:56] And did you guys understood the emulator thing or not?
+[56:05] I get this is quite new.
+[56:07] It's not often done, but it's a limitation of the remote access.
+[56:15] So basically you're going to have to do a test bench, but enough.
+[56:22] Okay.
+[56:23] So it's, it's not hard.
+[56:25] It's just different.
+[56:26] Okay.
+[56:27] We're going to have other lectures to talk about this thing.
+[56:33] So what I recommend you to do is try to understand this in the forms you put your questions in,
+[56:42] we answered them later on.
+[56:44] Okay.
+[56:45] So that's it.
+[56:46] Matheus.
+[56:47] Thank you.
+[56:48] Take care everyone.
+[56:49] Have a nice night.
+[56:50] Thank you.
+[56:51] Nice.
+[56:52] Thank you so much.
+[56:53] Thank you.
+[56:54] Thank you so much.
+[56:59] This is for today.
+[57:01] I'm sure it's liberate in Malaysia time.
+[57:05] And this is the time you have for this history.
+[57:07] We're going to cover in details at emulator how the connection between the top model for
+[57:15] approach with the X or the A-S-Y protocol.
+[57:22] And when I want to ask you, we hope to back tomorrow to launch the results, but start
+[57:31] early a part of the GPIO at work.
+[57:34] We can do it soon, and by this, we can do it, to save time to use this time.
+[57:42] No, the server needs to do all the parts right now, but start to understand how to do it,
+[57:46] and use this extra time we're trying to give to you as an advantage for them.
+[57:51] Okay, so thank you so much.
+[57:53] Let's have a good night.
+[57:55] Thank you, Peter, for the awesome classes, usually.
+[58:00] And guys, we're coming back on Monday.
+[58:03] We're going to bring more details about what's going to be the stage three,
+[58:08] and what should do a hopeful, what should be ER, right, if it's in this space.
+[58:15] Okay, thank you so much.
+[58:17] Have a good night, and see you.

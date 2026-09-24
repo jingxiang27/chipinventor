@@ -27,6 +27,33 @@ Agreed plan from the design review on 2026-09-21. Progress is tracked in the log
   submission should come from their Makefile.
 - Still unanswered: the `pins_io` canvas question; TRANSMIT vs TXDATA (our UART accepts both — safe either way).
 
+## ⚠️ Stage 3 kickoff class (Class/Video.mp4, transcript Class/Video_transcript.txt) — findings
+
+- **TRANSMIT is mandatory — auto-send on TXDATA write is explicitly NOT wanted** (35:26–36:22, Pedro):
+  "The data being here doesn't say much. You have to set the transmit bit … some processors transmit
+  automatically if you write to this field. **We're not going to do this.** You have to transmit it
+  manually … it's a project definition." Timing (36:58): TRANSMIT written in cycle 1, transmission of
+  TXDATA starts the cycle after, TRANSMIT auto-clears. TXDONE "starts at one because it's done" (37:52).
+  → our `TX_ON_TXDATA_WRITE = 1` default contradicts the spec; switch to **0**.
+- **The organizer's real `uart.s`** (shown 42:09–44:26) is the guide's §2.3.3 echo **plus** a read-modify-write
+  of CONTROL after the TXDATA write — the printed guide truncated it:
+  ```
+  sw t1, UART_TXDATA(s0)          /* Data to send */
+  lw t0, UART_CONTROL(s0)         /* Send data */
+  ori t0, t0, UART_CONTROL_TRANSMIT
+  sw t0, UART_CONTROL(s0)
+  j _check_rxdone
+  ```
+- **The organizer's real `gpio.s`** (32:58): `lw DATADIR; ori t0, t0, 0xF0; sw DATADIR` (P3–P0 in, P7–P4 out,
+  read-modify-write), loop `lw DATAIN; slli t0, t0, 4; sw DATAOUT`. `main.s` (55:47) combines both
+  (s0 = UART_BASE, s1 = GPIO_BASE): GPIO nibble copy, then the echo — the "test firmware".
+- Self-checking testbenches are expected ("some test benches don't compare anything — this is bad", 47:45).
+- Extras (e.g. interrupts, 54:35): allowed only in a **separate folder**, must not change the graded design.
+- Application firmware example given: "read something sent to you, calculate the CRC / a multiplication,
+  send it back" (47:23).
+- Top-level pins confirmed: RX, clock, reset, TX and the pins (54:19). GPIO: output mode disables the input
+  buffer (26:00) — matches our DATAIN freeze.
+
 ## Context
 
 - **Stage 2 result:** 93.5/100 — Functionality 27/30, Report + Demo Video 16.5/20, Validation 50/50.
