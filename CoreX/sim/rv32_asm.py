@@ -5,8 +5,10 @@ No RISC-V toolchain is installed, and the Block Guide's examples are tiny, so
 this covers exactly what they need rather than being a general assembler:
 
     .equ NAME, value        labels:          /* block */ and # comments
-    lui auipc addi ori andi xori slli srli lw sw beq bne blt bge jal jalr
-    pseudo: la, li, j, nop, mv -- sized exactly as GNU as emits them: `la` of a
+    lui auipc addi ori andi xori slli srli srai lw sw beq bne blt bge bltu bgeu jal jalr
+    add sub and or xor sll srl sra slt sltu   mul mulh mulhsu mulhu (Zmmul)
+    crcb crch crcw (Xicrc: rd, data, crc-state; GNU spells them via .macro/.insn)
+    pseudo: la, li, j, nop, mv, ret, beqz, bnez -- sized exactly as GNU as emits them: `la` of a
             label is PC-relative (auipc+addi), `la` of an .equ constant is `li`
     ignored: .globl/.global/.text/.section .text/.align (code-only programs)
 
@@ -27,7 +29,12 @@ ABI.update({f"a{i}": 10 + i for i in range(8)})
 ABI.update({f"s{i}": 16 + i for i in range(2, 12)})
 ABI.update({f"x{i}": i for i in range(32)})
 
-R = {"add": (0, 0), "sub": (0, 0x20), "and": (7, 0), "or": (6, 0), "xor": (4, 0)}
+R = {"add": (0, 0), "sub": (0, 0x20), "and": (7, 0), "or": (6, 0), "xor": (4, 0),
+     "sll": (1, 0), "slt": (2, 0), "sltu": (3, 0), "srl": (5, 0), "sra": (5, 0x20),
+     # Zmmul
+     "mul": (0, 0x01), "mulh": (1, 0x01), "mulhsu": (2, 0x01), "mulhu": (3, 0x01),
+     # Xicrc custom-0 R-type: .insn r 0x33, f3, 0x40 (rs1 = data, rs2 = CRC state)
+     "crcb": (0, 0x40), "crch": (1, 0x40), "crcw": (2, 0x40)}
 I_ALU = {"addi": 0, "xori": 4, "ori": 6, "andi": 7}
 SHIFT = {"slli": (1, 0), "srli": (5, 0), "srai": (5, 0x20)}
 BR = {"beq": 0, "bne": 1, "blt": 4, "bge": 5, "bltu": 6, "bgeu": 7}
@@ -192,11 +199,18 @@ def encode(mn, ops, pc, syms):
         return [enc_i(0x13, reg(ops[0]), 0, reg(ops[1]), 0)]
     if mn == "nop":
         return [0x00000013]
+    if mn == "ret":
+        return [enc_i(0x67, 0, 0, 1, 0)]
+    if mn in ("beqz", "bnez"):
+        return [enc_b(0 if mn == "beqz" else 1, reg(ops[0]), 0, value(ops[1], syms) - pc)]
     raise AsmError(f"unsupported instruction {mn!r}")
 
 
 def assemble(src):
     src = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
+    # GNU .macro blocks (e.g. `.macro crcb` wrapping .insn): the mnemonics are native here
+    src = re.sub(r"^\s*\.macro\b.*?^\s*\.endm\b[^\n]*", lambda m: "\n" * m.group(0).count("\n"),
+                 src, flags=re.S | re.M)
     syms, items, pc = {}, [], BASE
     LABELS.clear()
     # Labels are known up front so `la label` sizes correctly even when the
