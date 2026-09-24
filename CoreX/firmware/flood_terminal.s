@@ -152,12 +152,6 @@ _badcrc_reply:
     jal  ra, tx_byte
     j    main_loop
 
-/* Not implemented yet -- replaced by Tasks 4-7 */
-cmd_stage:
-cmd_set_alert:
-cmd_set_warning:
-cmd_set_danger:
-    j    reply_invalid
 
 /* ---------------------------------------------------------------- READING */
 cmd_reading:
@@ -293,6 +287,53 @@ cmd_flip:
 _fl_apply:
     xor  t1, t1, t2
     sw   t1, ST_LOG(t0)
+    j    reply_ok
+
+/* ---------------------------------------------------------------- thresholds (F4) */
+cmd_stage:
+    slli t0, s3, 8
+    sw   t0, ST_STAGE(s11)
+    li   t0, 1
+    sw   t0, ST_STAGE_PENDING(s11)
+    j    reply_ok
+
+cmd_set_alert:
+    li   s5, ST_THR_ALERT
+    j    set_threshold
+cmd_set_warning:
+    li   s5, ST_THR_WARNING
+    j    set_threshold
+cmd_set_danger:
+    li   s5, ST_THR_DANGER
+    # fall through
+
+# set_threshold: s5 = offset of the threshold; commit (stage | DATA) only if
+# Alert < Warning < Danger still holds. The stage is consumed either way.
+set_threshold:
+    lw   t0, ST_STAGE_PENDING(s11)
+    sw   zero, ST_STAGE_PENDING(s11)
+    beqz t0, reply_invalid
+    lw   t0, ST_STAGE(s11)
+    or   t0, t0, s3                  # candidate value (cm)
+    lw   t1, ST_THR_ALERT(s11)
+    lw   t2, ST_THR_WARNING(s11)
+    lw   t3, ST_THR_DANGER(s11)
+    li   t4, ST_THR_ALERT
+    bne  s5, t4, _set_w
+    mv   t1, t0
+_set_w:
+    li   t4, ST_THR_WARNING
+    bne  s5, t4, _set_d
+    mv   t2, t0
+_set_d:
+    li   t4, ST_THR_DANGER
+    bne  s5, t4, _set_check
+    mv   t3, t0
+_set_check:
+    bge  t1, t2, reply_invalid       # strict order: Alert < Warning < Danger
+    bge  t2, t3, reply_invalid
+    add  t4, s11, s5
+    sw   t0, 0(t4)
     j    reply_ok
 
 /* ---------------------------------------------------------------- STATUS */

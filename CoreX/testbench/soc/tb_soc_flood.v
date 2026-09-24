@@ -293,6 +293,23 @@ module testbench();
         step(8'h30, 8'd1,  0, 4, 32'h11FF1314, 0, 8'h00, "S10 refetch: still FF");
         step(8'h50, 8'h00, 0, 4, 32'h40140011, 0, 8'h00, "S10 STATUS: still 1");
         step(8'h31, 8'h10, 0, 1, 32'h3C, 0, 8'h00, "S10 FLIP_TEST bits 7:4 != 0 rejected");
+        // ---- S11: remote threshold update (F4) ----
+        do_reset;
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S11 SET_RISE 0");
+        step(8'h41, 8'h20,  0, 1, 32'h3C, 0, 8'h00, "S11 SET_ALERT without STAGE rejected");
+        step(8'h40, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "S11 STAGE_HIGH 0x03");
+        step(8'h50, 8'h00,  0, 4, 32'h80000000, 0, 8'h00, "S11 STATUS: stage pending");
+        step(8'h41, 8'h20,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_ALERT 0x0320 = 8.00 m");
+        step(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "S11 8.00 m -> Alert under new threshold");
+        step(8'h40, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "S11 STAGE_HIGH 0x04");
+        step(8'h41, 8'h4C,  0, 1, 32'h3C, 0, 8'h00, "S11 Alert 11.00 m > Warning rejected");
+        step(8'h42, 8'h29,  0, 1, 32'h3C, 0, 8'h00, "S11 stage consumed by the rejection");
+        step(8'h40, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "S11 STAGE_HIGH 0x04");
+        step(8'h42, 8'h29,  0, 1, 32'h3C, 0, 8'h00, "S11 Warning = Danger (10.65) rejected");
+        step(8'h40, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "S11 STAGE_HIGH 0x03");
+        step(8'h43, 8'hE8,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_DANGER 0x03E8 = 10.00 m");
+        step(8'h20, 8'd160, 0, 1, 32'hA5, 1, 8'hC0, "S11 10.00 m -> Danger under new threshold");
+        step(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "S11 rejected updates changed nothing");
         // ==== end of scenarios ====
         $display("tb_soc_flood: %0d checks, %0d failures", checks, errors);
         if (errors == 0) $display("tb_soc_flood PASSED");
