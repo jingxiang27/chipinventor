@@ -75,6 +75,7 @@ add tb_soc_echo        testbench/soc/tb_soc_echo.v        "$S3 modules/imem/IMEM
 add tb_soc_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$S3 modules/imem/IMEM_ECHO_GUIDE.v"
 add tb_soc_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$S3 modules/imem/IMEM_ORG_GPIO.v"
 add tb_soc_testfw      testbench/soc/tb_soc_testfw.v      "$S3 modules/imem/IMEM_TESTFW.v"
+add tb_soc_flood       testbench/soc/tb_soc_flood.v       "$S3 modules/imem/IMEM_FLOOD.v"
 
 # Canvas export (../hdl_stage3.v): the system tests on the files the user pastes
 # into ChipInventor (sim/make_paste_hdl.py: canvas wiring, pins patched, UART

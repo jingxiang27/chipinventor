@@ -1,0 +1,271 @@
+# KelantanFloodLink -- flood telemetry terminal (RVBL-2: RV32I + Zmmul + Xicrc)
+# Spec: docs/superpowers/specs/2026-09-25-flood-terminal-design.md
+# Station: Sg. Kelantan di Air Mulih (Pasir Mas); JPS thresholds 9.00/9.82/10.65 m.
+
+.macro crcb rd, rs1, rs2
+    .insn r 0x33, 0, 0x40, \rd, \rs1, \rs2
+.endm
+
+.equ GPIO_BASE,          0xF0000000
+.equ GPIO_DATAOUT,       0x0
+.equ GPIO_DATAIN,        0x4
+.equ GPIO_DATADIR,       0x8
+.equ UART_BASE,          0xF1000000
+.equ UART_TXDATA,        0x0
+.equ UART_RXDATA,        0x4
+.equ UART_CONTROL,       0x8
+.equ UART_TRANSMIT,      0x01
+.equ UART_RXDONE,        0x02
+.equ UART_TXDONE,        0x04
+.equ DMEM_BASE,          0x10010000
+
+# State in DMEM (offsets from s11); all cleared at boot
+.equ ST_THR_ALERT,       0x00
+.equ ST_THR_WARNING,     0x04
+.equ ST_THR_DANGER,      0x08
+.equ ST_RISE_LIMIT,      0x0C
+.equ ST_STAGE,           0x10
+.equ ST_STAGE_PENDING,   0x14
+.equ ST_LATEST_RAW,      0x18
+.equ ST_CLASS,           0x1C
+.equ ST_RAPID,           0x20
+.equ ST_SILENCED,        0x24
+.equ ST_CLASS_AT_SIL,    0x28
+.equ ST_GOT_READING,     0x2C
+.equ ST_CRC_REJECTS,     0x30
+.equ ST_ECC_CORR,        0x34
+.equ ST_ECC_UNCORR,      0x38
+.equ ST_LOG_HEAD,        0x3C
+.equ ST_LOG,             0x40
+.equ ST_BTN_PREV,        0x60
+.equ ST_WORDS,           25
+
+.equ DEF_ALERT,          900
+.equ DEF_WARNING,        982
+.equ DEF_DANGER,         1065
+.equ DEF_RISE,           10
+# >= 4 byte-times at 25 MHz (8,680 clocks); x10 for the FPGA's 250 MHz
+.equ RX_TIMEOUT_LOOPS,   1000
+
+.equ CMD_READING,        0x20
+.equ CMD_FETCH_LOG,      0x30
+.equ CMD_FLIP_TEST,      0x31
+.equ CMD_STAGE_HIGH,     0x40
+.equ CMD_SET_ALERT,      0x41
+.equ CMD_SET_WARNING,    0x42
+.equ CMD_SET_DANGER,     0x43
+.equ CMD_SET_RISE,       0x44
+.equ CMD_STATUS,         0x50
+.equ REPLY_OK,           0xA5
+.equ REPLY_BADCRC,       0x5A
+.equ REPLY_INVALID,      0x3C
+
+.globl _start
+_start:
+    la   s0, GPIO_BASE
+    la   s1, UART_BASE
+    li   s11, DMEM_BASE
+
+    /* P3-P0 inputs, P7-P4 outputs (read-modify-write) */
+    lw   t0, GPIO_DATADIR(s0)
+    ori  t0, t0, 0xF0
+    sw   t0, GPIO_DATADIR(s0)
+    sw   zero, GPIO_DATAOUT(s0)
+
+    /* Clear all state; an all-zero log word is encode(0x00) = "no reading" */
+    mv   t0, s11
+    li   t1, ST_WORDS
+_boot_clear:
+    sw   zero, 0(t0)
+    addi t0, t0, 4
+    addi t1, t1, -1
+    bnez t1, _boot_clear
+
+    li   t0, DEF_ALERT
+    sw   t0, ST_THR_ALERT(s11)
+    li   t0, DEF_WARNING
+    sw   t0, ST_THR_WARNING(s11)
+    li   t0, DEF_DANGER
+    sw   t0, ST_THR_DANGER(s11)
+    li   t0, DEF_RISE
+    sw   t0, ST_RISE_LIMIT(s11)
+
+/* ---------------------------------------------------------------- packets */
+main_loop:
+    jal  ra, rx_byte_wait            # CMD (no time limit; button polled)
+    mv   s2, a0
+    jal  ra, rx_byte_timeout         # DATA
+    beqz a1, main_loop
+    mv   s3, a0
+    jal  ra, rx_byte_timeout         # CRC_HI
+    beqz a1, main_loop
+    mv   s4, a0
+    jal  ra, rx_byte_timeout         # CRC_LO
+    beqz a1, main_loop
+    slli s4, s4, 8
+    or   s4, s4, a0
+
+    /* CCSDS CRC-16 over [CMD, DATA] with the Xicrc instruction */
+    li   t0, 0xFFFF
+    crcb t0, s2, t0
+    crcb t0, s3, t0
+    bne  t0, s4, cmd_badcrc
+
+    li   t0, CMD_READING
+    beq  s2, t0, cmd_reading
+    li   t0, CMD_FETCH_LOG
+    beq  s2, t0, cmd_fetch
+    li   t0, CMD_FLIP_TEST
+    beq  s2, t0, cmd_flip
+    li   t0, CMD_STAGE_HIGH
+    beq  s2, t0, cmd_stage
+    li   t0, CMD_SET_ALERT
+    beq  s2, t0, cmd_set_alert
+    li   t0, CMD_SET_WARNING
+    beq  s2, t0, cmd_set_warning
+    li   t0, CMD_SET_DANGER
+    beq  s2, t0, cmd_set_danger
+    li   t0, CMD_SET_RISE
+    beq  s2, t0, cmd_set_rise
+    li   t0, CMD_STATUS
+    beq  s2, t0, cmd_status
+    j    reply_invalid
+
+reply_ok:
+    li   a0, REPLY_OK
+    jal  ra, tx_byte
+    j    main_loop
+
+reply_invalid:
+    li   a0, REPLY_INVALID
+    jal  ra, tx_byte
+    j    main_loop
+
+cmd_badcrc:
+    lw   t0, ST_CRC_REJECTS(s11)
+    li   t1, 255
+    bgeu t0, t1, _badcrc_reply       # saturate
+    addi t0, t0, 1
+    sw   t0, ST_CRC_REJECTS(s11)
+_badcrc_reply:
+    li   a0, REPLY_BADCRC
+    jal  ra, tx_byte
+    j    main_loop
+
+/* Not implemented yet -- replaced by Tasks 4-7 */
+cmd_reading:
+cmd_fetch:
+cmd_flip:
+cmd_stage:
+cmd_set_alert:
+cmd_set_warning:
+cmd_set_danger:
+cmd_set_rise:
+    j    reply_invalid
+
+/* ---------------------------------------------------------------- STATUS */
+cmd_status:
+    bnez s3, reply_invalid
+    lw   t0, ST_CLASS(s11)           # bits 1:0 class
+    lw   s5, ST_LATEST_RAW(s11)
+    li   t1, 40                      # raw 40 = 4.00 m = normal level
+    bgeu t1, s5, _st_bit3
+    ori  t0, t0, 0x04                # bit 2 above normal
+_st_bit3:
+    lw   t1, GPIO_DATAOUT(s0)
+    andi t1, t1, 0x80
+    srli t1, t1, 4
+    or   t0, t0, t1                  # bit 3 siren sounding (P7)
+    lw   t1, ST_SILENCED(s11)
+    slli t1, t1, 4
+    or   t0, t0, t1                  # bit 4 silenced
+    lw   t1, ST_RAPID(s11)
+    slli t1, t1, 5
+    or   t0, t0, t1                  # bit 5 rapid_latest
+    lw   t1, ST_GOT_READING(s11)
+    slli t1, t1, 6
+    or   t0, t0, t1                  # bit 6 reading received
+    lw   t1, ST_STAGE_PENDING(s11)
+    slli t1, t1, 7
+    or   a0, t0, t1                  # bit 7 stage pending
+    jal  ra, tx_byte
+    mv   a0, s5
+    jal  ra, tx_byte
+    lw   a0, ST_CRC_REJECTS(s11)
+    jal  ra, tx_byte
+    lw   t0, ST_ECC_UNCORR(s11)
+    slli t0, t0, 4
+    lw   t1, ST_ECC_CORR(s11)
+    or   a0, t0, t1
+    jal  ra, tx_byte
+    j    main_loop
+
+/* ---------------------------------------------------------------- UART */
+# rx_byte_wait: a0 = next byte; waits forever, polling the acknowledge button
+rx_byte_wait:
+    mv   s10, ra
+_rxw_loop:
+    lw   t0, UART_CONTROL(s1)
+    andi t0, t0, UART_RXDONE
+    bnez t0, _rxw_got
+    jal  ra, check_button
+    j    _rxw_loop
+_rxw_got:
+    sw   zero, UART_CONTROL(s1)      # clear RXDONE
+    lw   a0, UART_RXDATA(s1)
+    mv   ra, s10
+    ret
+
+# rx_byte_timeout: a0 = byte, a1 = 1; or a1 = 0 after RX_TIMEOUT_LOOPS polls
+rx_byte_timeout:
+    li   t1, RX_TIMEOUT_LOOPS
+_rxt_loop:
+    lw   t0, UART_CONTROL(s1)
+    andi t0, t0, UART_RXDONE
+    bnez t0, _rxt_got
+    addi t1, t1, -1
+    bnez t1, _rxt_loop
+    li   a1, 0
+    ret
+_rxt_got:
+    sw   zero, UART_CONTROL(s1)
+    lw   a0, UART_RXDATA(s1)
+    li   a1, 1
+    ret
+
+# tx_byte: send a0 (TXDATA, then CONTROL |= TRANSMIT like the organizer's uart.s)
+tx_byte:
+    lw   t0, UART_CONTROL(s1)
+    andi t0, t0, UART_TXDONE
+    beqz t0, tx_byte
+    sw   a0, UART_TXDATA(s1)
+    lw   t0, UART_CONTROL(s1)
+    ori  t0, t0, UART_TRANSMIT
+    sw   t0, UART_CONTROL(s1)
+    ret
+
+/* ---------------------------------------------------------------- outputs */
+# update_outputs: P6-P4 one-hot class LED, P7 siren = request AND NOT silenced
+update_outputs:
+    lw   t0, ST_CLASS(s11)
+    li   t2, 0
+    beqz t0, _uo_siren
+    addi t1, t0, 3
+    li   t2, 1
+    sll  t2, t2, t1                  # 1 << (3 + class)
+_uo_siren:
+    li   t1, 3
+    beq  t0, t1, _uo_request
+    lw   t1, ST_RAPID(s11)
+    beqz t1, _uo_write
+_uo_request:
+    lw   t1, ST_SILENCED(s11)
+    bnez t1, _uo_write
+    ori  t2, t2, 0x80
+_uo_write:
+    sw   t2, GPIO_DATAOUT(s0)
+    ret
+
+# check_button: replaced in Task 5
+check_button:
+    ret
