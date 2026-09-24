@@ -1,2 +1,4 @@
 # Class recordings (hundreds of MB) -- transcripts are tracked instead
 Class/*.mp4
+# superpowers plan-execution workspaces (scratch)
+.superpowers/

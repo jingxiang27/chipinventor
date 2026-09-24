@@ -76,30 +76,25 @@ add tb_soc_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$S3 modules/imem/IMEM
 add tb_soc_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$S3 modules/imem/IMEM_ORG_GPIO.v"
 add tb_soc_testfw      testbench/soc/tb_soc_testfw.v      "$S3 modules/imem/IMEM_TESTFW.v"
 
-# Canvas export (../hdl_stage3.v, if present): the same system tests against
-# the wiring ChipInventor generated. sim/canvas_variants.py patches the pins
-# and swaps in each ROM without touching the wiring. `./run_all_tests.sh canvas`
+# Canvas export (../hdl_stage3.v): the system tests on the files the user pastes
+# into ChipInventor (sim/make_paste_hdl.py: canvas wiring, pins patched, UART
+# fixed, blocks = repo RTL, one file per ROM). `./run_all_tests.sh canvas`
 CANVAS_SRC=../hdl_stage3.v
 if [ -f "$CANVAS_SRC" ]; then
-  if python3 sim/canvas_variants.py "$CANVAS_SRC" "$BUILD/canvas" > "$BUILD/canvas_prep.log" 2>&1; then
-    add tb_canvas_isa         testbench/top/tb_isa.v             "$BUILD/canvas/canvas_isa.v"
-    add tb_canvas_firmware    testbench/top/tb_firmware.v        "$BUILD/canvas/canvas_firmware.v"
-    add tb_canvas_echo        testbench/soc/tb_soc_echo.v        "$BUILD/canvas/canvas_echo.v"
-    add tb_canvas_gpio        testbench/soc/tb_soc_gpio.v        "$BUILD/canvas/canvas_gpio.v"
-    add tb_canvas_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$BUILD/canvas/canvas_gpio_follow.v"
-    add tb_canvas_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$BUILD/canvas/canvas_echo_guide.v"
-    add tb_canvas_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$BUILD/canvas/canvas_org_gpio.v"
-    add tb_canvas_testfw      testbench/soc/tb_soc_testfw.v      "$BUILD/canvas/canvas_testfw.v"
-    # testbench/platform/: what to paste into ChipInventor. Run here on the
-    # UNPATCHED export (raw_*), exactly as the platform simulates it.
-    add tb_platform_isa       testbench/top/tb_isa.v               "$BUILD/canvas/raw_isa.v"
-    add tb_platform_firmware  testbench/top/tb_firmware.v          "$BUILD/canvas/raw_firmware.v"
-    add tb_platform_echo      testbench/platform/tb_platform_echo.v "$BUILD/canvas/raw_echo.v"
-    add tb_platform_gpio      testbench/platform/tb_platform_gpio.v "$BUILD/canvas/raw_gpio_follow.v"
-    add tb_platform_testfw    testbench/platform/tb_platform_testfw.v "$BUILD/canvas/raw_testfw.v"
-  else
-    echo "canvas export found but could not be prepared:"; cat "$BUILD/canvas_prep.log"; exit 2
-  fi
+  PASTE=$BUILD/paste
+  python3 sim/make_paste_hdl.py "$CANVAS_SRC" "$PASTE" > "$BUILD/paste.log" 2>&1 \
+    || { echo "paste generation failed:"; cat "$BUILD/paste.log"; exit 2; }
+  add tb_canvas_isa         testbench/top/tb_isa.v                "$PASTE/hdl_isa.v"
+  add tb_canvas_firmware    testbench/top/tb_firmware.v           "$PASTE/hdl_firmware.v"
+  add tb_canvas_echo        testbench/soc/tb_soc_echo.v           "$PASTE/hdl_echo.v"
+  add tb_canvas_gpio        testbench/soc/tb_soc_gpio.v           "$PASTE/hdl_gpio.v"
+  add tb_canvas_gpio_follow testbench/soc/tb_soc_gpio_follow.v    "$PASTE/hdl_gpio_follow.v"
+  add tb_canvas_echo_guide  testbench/soc/tb_soc_echo_guide.v     "$PASTE/hdl_echo_guide.v"
+  add tb_canvas_org_gpio    testbench/soc/tb_soc_org_gpio.v       "$PASTE/hdl_org_gpio.v"
+  add tb_canvas_testfw      testbench/soc/tb_soc_testfw.v         "$PASTE/hdl_testfw.v"
+  add tb_platform_echo      testbench/platform/tb_platform_echo.v   "$PASTE/hdl_echo.v"
+  add tb_platform_gpio      testbench/platform/tb_platform_gpio.v   "$PASTE/hdl_gpio_follow.v"
+  add tb_platform_testfw    testbench/platform/tb_platform_testfw.v "$PASTE/hdl_testfw.v"
 fi
 
 # A failure is a line that *reports* one. Deliberately not a bare "FAIL" match:
