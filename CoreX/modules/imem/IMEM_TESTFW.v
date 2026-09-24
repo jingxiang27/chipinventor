@@ -17,28 +17,26 @@ module IMEM (
     initial begin
         for (k = 0; k < DEPTH_W; k = k + 1) r_Rom[k] = 32'h0000_0013; // addi x0,x0,0 (NOP)
 
-        r_Rom[0] = 32'hEFC00417;   // 00400000: la s0, GPIO_BASE
-        r_Rom[1] = 32'h00040413;   // 00400004:   (cont. of: la s0, GPIO_BASE)
-        r_Rom[2] = 32'hF0C00497;   // 00400008: la s1, UART_BASE
-        r_Rom[3] = 32'hFF848493;   // 0040000C:   (cont. of: la s1, UART_BASE)
-        r_Rom[4] = 32'h00842283;   // 00400010: lw t0, GPIO_DATADIR(s0)
-        r_Rom[5] = 32'h0F02E293;   // 00400014: ori t0, t0, 0xF0
-        r_Rom[6] = 32'h00542423;   // 00400018: sw t0, GPIO_DATADIR(s0)
-        r_Rom[7] = 32'h00442283;   // 0040001C: lw t0, GPIO_DATAIN(s0)
-        r_Rom[8] = 32'h00429293;   // 00400020: slli t0, t0, 4
-        r_Rom[9] = 32'h00542023;   // 00400024: sw t0, GPIO_DATAOUT(s0)
-        r_Rom[10] = 32'h0084A283;   // 00400028: lw t0, UART_CONTROL(s1)
-        r_Rom[11] = 32'h0022F293;   // 0040002C: andi t0, t0, UART_CONTROL_RXDONE
-        r_Rom[12] = 32'hFE028CE3;   // 00400030: beq t0, zero, _check_rxdone
-        r_Rom[13] = 32'h0004A423;   // 00400034: sw zero, UART_CONTROL(s1)
-        r_Rom[14] = 32'h0044A303;   // 00400038: lw t1, UART_RXDATA(s1)
-        r_Rom[15] = 32'h0084A283;   // 0040003C: lw t0, UART_CONTROL(s1)
-        r_Rom[16] = 32'h0042F293;   // 00400040: andi t0, t0, UART_CONTROL_TXDONE
-        r_Rom[17] = 32'hFE028CE3;   // 00400044: beq t0, zero, _check_txdone
-        r_Rom[18] = 32'h0064A023;   // 00400048: sw t1, UART_TXDATA(s1)
-        r_Rom[19] = 32'h0084A283;   // 0040004C: lw t0, UART_CONTROL(s1)
-        r_Rom[20] = 32'h0012E293;   // 00400050: ori t0, t0, UART_CONTROL_TRANSMIT
-        r_Rom[21] = 32'h0054A423;   // 00400054: sw t0, UART_CONTROL(s1)
-        r_Rom[22] = 32'hFC5FF06F;   // 00400058: j _loop
+        r_Rom[0] = 32'hF0000437;   // 00400000: la s0, GPIO_BASE
+        r_Rom[1] = 32'hF10004B7;   // 00400004: la s1, UART_BASE
+        r_Rom[2] = 32'h00842283;   // 00400008: lw t0, GPIO_DATADIR(s0)
+        r_Rom[3] = 32'h0F02E293;   // 0040000C: ori t0, t0, 0xF0
+        r_Rom[4] = 32'h00542423;   // 00400010: sw t0, GPIO_DATADIR(s0)
+        r_Rom[5] = 32'h00442283;   // 00400014: lw t0, GPIO_DATAIN(s0)
+        r_Rom[6] = 32'h00429293;   // 00400018: slli t0, t0, 4
+        r_Rom[7] = 32'h00542023;   // 0040001C: sw t0, GPIO_DATAOUT(s0)
+        r_Rom[8] = 32'h0084A283;   // 00400020: lw t0, UART_CONTROL(s1)
+        r_Rom[9] = 32'h0022F293;   // 00400024: andi t0, t0, UART_CONTROL_RXDONE
+        r_Rom[10] = 32'hFE028CE3;   // 00400028: beq t0, zero, _check_rxdone
+        r_Rom[11] = 32'h0004A423;   // 0040002C: sw zero, UART_CONTROL(s1)
+        r_Rom[12] = 32'h0044A303;   // 00400030: lw t1, UART_RXDATA(s1)
+        r_Rom[13] = 32'h0084A283;   // 00400034: lw t0, UART_CONTROL(s1)
+        r_Rom[14] = 32'h0042F293;   // 00400038: andi t0, t0, UART_CONTROL_TXDONE
+        r_Rom[15] = 32'hFE028CE3;   // 0040003C: beq t0, zero, _check_txdone
+        r_Rom[16] = 32'h0064A023;   // 00400040: sw t1, UART_TXDATA(s1)
+        r_Rom[17] = 32'h0084A283;   // 00400044: lw t0, UART_CONTROL(s1)
+        r_Rom[18] = 32'h0012E293;   // 00400048: ori t0, t0, UART_CONTROL_TRANSMIT
+        r_Rom[19] = 32'h0054A423;   // 0040004C: sw t0, UART_CONTROL(s1)
+        r_Rom[20] = 32'hFC5FF06F;   // 00400050: j _loop
     end
 endmodule

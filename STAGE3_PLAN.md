@@ -376,7 +376,10 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   `#(.TX_ON_TXDATA_WRITE(1))`), re-upload `IMEM_ECHO.v` (new ROM), re-export `hdl_stage3.v`.
   Until then `tb_canvas_echo_guide` is red on purpose (the export echoes 3 frames; must be 0).
 - Toolchain: riscv-collab 2026.08.27 `riscv64-elf-ubuntu-24.04-gcc` in `~/opt/riscv`
-  (`-march=rv32i_zmmul -mabi=ilp32`).
+  (`-march=rv32i_zmmul -mabi=ilp32`; link with `-m elf32lriscv -Ttext=0x00400000`).
+  Cross-check found GNU `as` expands `la rd, <.equ constant>` as `li` (one `lui`), and only `la rd, <label>`
+  as auipc+addi. `rv32_asm.py` now matches: all 6 guide/organizer programs are **bit-identical to GNU as**,
+  and the Stage 2 official hex check is still 216/216. (ROMs are 1–2 words shorter than before.)
 
 ## Guard rails
 

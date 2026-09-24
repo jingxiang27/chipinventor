@@ -6,7 +6,9 @@ this covers exactly what they need rather than being a general assembler:
 
     .equ NAME, value        labels:          /* block */ and # comments
     lui auipc addi ori andi xori slli srli lw sw beq bne blt bge jal jalr
-    pseudo: la rd, value (auipc+addi, as GNU as emits it), li, j, nop, mv
+    pseudo: la, li, j, nop, mv -- sized exactly as GNU as emits them: `la` of a
+            label is PC-relative (auipc+addi), `la` of an .equ constant is `li`
+    ignored: .globl/.global/.text/.section .text/.align (code-only programs)
 
     python3 sim/rv32_asm.py firmware/uart_echo.s modules/imem/IMEM_ECHO.v
 
@@ -115,9 +117,20 @@ def li_parts(v):
     return hi, (lo if lo else None)
 
 
+LABELS = set()   # names defined as labels (vs .equ constants), per assembly
+
+
+def la_is_li(ops, syms):
+    """GNU as: `la` of an absolute (.equ) symbol is just `li`."""
+    name = ops[1].strip()
+    return name not in LABELS and (name in syms or not re.fullmatch(r"[A-Za-z_]\w*", name))
+
+
 def expand(mn, ops, syms):
     """Number of words an instruction occupies (pass 1)."""
     if mn == "la":
+        if la_is_li(ops, syms):
+            return expand("li", ops, syms)
         return 2
     if mn == "li":   # value must be a number or an .equ defined earlier
         return sum(p is not None for p in li_parts(value(ops[1], syms)))
@@ -160,7 +173,9 @@ def encode(mn, ops, pc, syms):
         return [((value(ops[1], syms) & 0xFFFFF) << 12) | (reg(ops[0]) << 7) | 0x37]
     if mn == "auipc":
         return [((value(ops[1], syms) & 0xFFFFF) << 12) | (reg(ops[0]) << 7) | 0x17]
-    if mn == "la":      # PC-relative, like GNU as in the default (non-PIC) mode
+    if mn == "la" and la_is_li(ops, syms):
+        return encode("li", ops, pc, syms)
+    if mn == "la":      # label: PC-relative, like GNU as in the default (non-PIC) mode
         hi, lo = hi_lo(value(ops[1], syms) - pc)
         rd = reg(ops[0])
         return [(hi << 12) | (rd << 7) | 0x17, enc_i(0x13, rd, 0, rd, lo)]
@@ -183,6 +198,10 @@ def encode(mn, ops, pc, syms):
 def assemble(src):
     src = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), src, flags=re.S)
     syms, items, pc = {}, [], BASE
+    LABELS.clear()
+    # Labels are known up front so `la label` sizes correctly even when the
+    # label is defined later (forward reference).
+    LABELS.update(re.findall(r"^\s*(\w+):", src, re.M))
     for lineno, raw in enumerate(src.splitlines(), 1):
         line = re.sub(r"(#|//).*", "", raw).strip()
         if not line:
@@ -199,6 +218,8 @@ def assemble(src):
                 syms[m.group(1)] = pc
                 line = m.group(2)
             if not line:
+                continue
+            if re.match(r"\.(globl|global|text|align|section\s+\.text)\b", line):
                 continue
             if line.startswith("."):
                 raise AsmError(f"unsupported directive {line.split()[0]!r}")

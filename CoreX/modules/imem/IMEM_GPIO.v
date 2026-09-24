@@ -17,13 +17,12 @@ module IMEM (
     initial begin
         for (k = 0; k < DEPTH_W; k = k + 1) r_Rom[k] = 32'h0000_0013; // addi x0,x0,0 (NOP)
 
-        r_Rom[0] = 32'hEFC00417;   // 00400000: la s0, GPIO_BASE
-        r_Rom[1] = 32'h00040413;   // 00400004:   (cont. of: la s0, GPIO_BASE)
-        r_Rom[2] = 32'h00842283;   // 00400008: lw t0, GPIO_DATADIR(s0)
-        r_Rom[3] = 32'h0022E293;   // 0040000C: ori t0, t0, 0x2
-        r_Rom[4] = 32'h00542423;   // 00400010: sw t0, GPIO_DATADIR(s0)
-        r_Rom[5] = 32'h00442283;   // 00400014: lw t0, GPIO_DATAIN(s0)
-        r_Rom[6] = 32'h00542023;   // 00400018: sw t0, GPIO_DATAOUT(s0)
-        r_Rom[7] = 32'hFF9FF06F;   // 0040001C: j _loop
+        r_Rom[0] = 32'hF0000437;   // 00400000: la s0, GPIO_BASE
+        r_Rom[1] = 32'h00842283;   // 00400004: lw t0, GPIO_DATADIR(s0)
+        r_Rom[2] = 32'h0022E293;   // 00400008: ori t0, t0, 0x2
+        r_Rom[3] = 32'h00542423;   // 0040000C: sw t0, GPIO_DATADIR(s0)
+        r_Rom[4] = 32'h00442283;   // 00400010: lw t0, GPIO_DATAIN(s0)
+        r_Rom[5] = 32'h00542023;   // 00400014: sw t0, GPIO_DATAOUT(s0)
+        r_Rom[6] = 32'hFF9FF06F;   // 00400018: j _loop
     end
 endmodule

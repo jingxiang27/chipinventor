@@ -28,6 +28,10 @@ for i, l in enumerate(lines):
     l = re.sub(r"\b(\d+)([fb])\b", lambda m: ln(i, m.group(1), m.group(2)), l)
     l = re.sub(r"^(\s*)(\d+):", lambda m: f"{m.group(1)}_L{m.group(2)}_{i}:", l)
     lines[i] = l
+# test_ram / dest_data are .bss LABELS placed in DMEM by the linker; they are
+# faked above as .equ addresses, so tell `la` to size them as labels (PC-relative).
+_orig_la_is_li = A.la_is_li
+A.la_is_li = lambda ops, syms: False if ops[1].strip() in ("test_ram", "dest_data") else _orig_la_is_li(ops, syms)
 orig_encode = A.encode
 skipped = {}
 def enc(mn, ops, pc, syms):
