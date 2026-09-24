@@ -153,15 +153,87 @@ _badcrc_reply:
     j    main_loop
 
 /* Not implemented yet -- replaced by Tasks 4-7 */
-cmd_reading:
 cmd_fetch:
 cmd_flip:
 cmd_stage:
 cmd_set_alert:
 cmd_set_warning:
 cmd_set_danger:
-cmd_set_rise:
     j    reply_invalid
+
+/* ---------------------------------------------------------------- READING */
+cmd_reading:
+    beqz s3, reply_invalid           # raw 0 reserved ("no reading")
+    li   t0, 255
+    beq  s3, t0, reply_invalid       # raw 255 reserved ("unreadable")
+
+    /* F2 calibration: level_cm = 200 + raw * 5 (multiplier) */
+    li   t0, 5
+    mul  t1, s3, t0
+    addi t1, t1, 200
+
+    /* F1 class: highest threshold with level >= threshold */
+    li   t2, 0
+    lw   t0, ST_THR_ALERT(s11)
+    blt  t1, t0, _rd_class_done
+    li   t2, 1
+    lw   t0, ST_THR_WARNING(s11)
+    blt  t1, t0, _rd_class_done
+    li   t2, 2
+    lw   t0, ST_THR_DANGER(s11)
+    blt  t1, t0, _rd_class_done
+    li   t2, 3
+_rd_class_done:
+    sw   t2, ST_CLASS(s11)
+
+    /* F6 rapid rise: rise = raw - previous raw >= limit (limit 0 = off) */
+    li   t3, 0
+    lw   t0, ST_LATEST_RAW(s11)
+    beqz t0, _rd_rapid_done          # no previous reading
+    lw   t4, ST_RISE_LIMIT(s11)
+    beqz t4, _rd_rapid_done
+    sub  t0, s3, t0
+    blt  t0, t4, _rd_rapid_done      # signed: a falling river is never rapid
+    li   t3, 1
+_rd_rapid_done:
+    sw   t3, ST_RAPID(s11)
+
+    /* Siren re-arm (spec 8.5): no request -> clear; else re-arm on a
+       higher class than when silenced, or on a new rapid rise */
+    li   t0, 3
+    beq  t2, t0, _rd_request
+    bnez t3, _rd_request
+    sw   zero, ST_SILENCED(s11)
+    j    _rd_log
+_rd_request:
+    lw   t0, ST_SILENCED(s11)
+    beqz t0, _rd_log
+    bnez t3, _rd_rearm
+    lw   t0, ST_CLASS_AT_SIL(s11)
+    bge  t0, t2, _rd_log
+_rd_rearm:
+    sw   zero, ST_SILENCED(s11)
+
+    /* F3 log: store encode(raw) at head, advance (8 entries, circular) */
+_rd_log:
+    sw   s3, ST_LATEST_RAW(s11)
+    li   t0, 1
+    sw   t0, ST_GOT_READING(s11)
+    mv   a0, s3
+    jal  ra, ecc_encode
+    lw   t0, ST_LOG_HEAD(s11)
+    slli t1, t0, 2
+    add  t1, t1, s11
+    sw   a0, ST_LOG(t1)
+    addi t0, t0, 1
+    andi t0, t0, 7
+    sw   t0, ST_LOG_HEAD(s11)
+    jal  ra, update_outputs
+    j    reply_ok
+
+cmd_set_rise:
+    sw   s3, ST_RISE_LIMIT(s11)
+    j    reply_ok
 
 /* ---------------------------------------------------------------- STATUS */
 cmd_status:
@@ -268,4 +340,56 @@ _uo_write:
 
 # check_button: replaced in Task 5
 check_button:
+    ret
+
+/* ---------------------------------------------------------------- ECC */
+# parity: a2 = parity (0/1) of the low 16 bits of a2   (leaf, uses t5)
+parity:
+    srli t5, a2, 8
+    xor  a2, a2, t5
+    srli t5, a2, 4
+    xor  a2, a2, t5
+    srli t5, a2, 2
+    xor  a2, a2, t5
+    srli t5, a2, 1
+    xor  a2, a2, t5
+    andi a2, a2, 1
+    ret
+
+# ecc_encode: a0 = data byte -> a0 = Hamming(12,8)+overall-parity codeword
+#   data d0..d7 at positions 3,5,6,7,9,10,11,12; p1,p2,p4,p8 at 1,2,4,8; bit 0 overall
+ecc_encode:
+    mv   s8, ra
+    andi t0, a0, 0x01
+    slli a3, t0, 3                   # d0 -> 3
+    andi t0, a0, 0x0E
+    slli t0, t0, 4                   # d1..d3 -> 5..7
+    or   a3, a3, t0
+    andi t0, a0, 0xF0
+    slli t0, t0, 5                   # d4..d7 -> 9..12
+    or   a3, a3, t0
+    li   t6, 0xAA8                   # p1: 3,5,7,9,11
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 1
+    or   a3, a3, a2
+    li   t6, 0xCC8                   # p2: 3,6,7,10,11
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 2
+    or   a3, a3, a2
+    li   t6, 0x10E0                  # p4: 5,6,7,12
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 4
+    or   a3, a3, a2
+    li   t6, 0x1E00                  # p8: 9,10,11,12
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 8
+    or   a3, a3, a2
+    mv   a2, a3                      # overall parity over bits 12:1
+    jal  ra, parity
+    or   a0, a3, a2
+    mv   ra, s8
     ret

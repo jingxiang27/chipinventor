@@ -191,6 +191,37 @@ module testbench();
             check(ok && v === 32'h00000100, "S13b packet with a 4-byte-time gap accepted", v, 32'h100);
         end
 
+        // ---- S2: today's level 3.40 m ----
+        do_reset;
+        step(8'h20, 8'd28, 0, 1, 32'hA5, 1, 8'h00, "S2 READING 3.40 m -> Normal");
+        step(8'h50, 8'h00, 0, 4, 32'h401C0000, 0, 8'h00, "S2 STATUS: reading received, raw 0x1C");
+
+        // ---- S3: official thresholds, boundaries (rapid rise off) ----
+        do_reset;
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S3 SET_RISE 0 (rapid rise off)");
+        step(8'h20, 8'd1,   0, 1, 32'hA5, 1, 8'h00, "S3 2.05 m (raw 1) -> Normal");
+        step(8'h20, 8'd139, 0, 1, 32'hA5, 1, 8'h00, "S3 8.95 m -> Normal");
+        step(8'h20, 8'd140, 0, 1, 32'hA5, 1, 8'h10, "S3 9.00 m -> Alert");
+        step(8'h20, 8'd156, 0, 1, 32'hA5, 1, 8'h10, "S3 9.80 m -> Alert");
+        step(8'h20, 8'd157, 0, 1, 32'hA5, 1, 8'h20, "S3 9.85 m -> Warning");
+        step(8'h20, 8'd172, 0, 1, 32'hA5, 1, 8'h20, "S3 10.60 m -> Warning");
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "S3 10.65 m -> Danger + siren");
+        step(8'h20, 8'd254, 0, 1, 32'hA5, 1, 8'hC0, "S3 14.70 m (raw 254) -> Danger");
+        step(8'h50, 8'h00,  0, 4, 32'h4FFE0000, 0, 8'h00, "S3 STATUS: Danger, above normal, siren");
+
+        // ---- S7: out-of-range readings ----
+        step(8'h20, 8'd0,   0, 1, 32'h3C, 1, 8'hC0, "S7 raw 0 rejected, outputs unchanged");
+        step(8'h20, 8'd255, 0, 1, 32'h3C, 1, 8'hC0, "S7 raw 255 rejected");
+
+        // ---- S12: rapid rise (default limit 10 = 0.50 m per reading) ----
+        do_reset;
+        step(8'h20, 8'd28, 0, 1, 32'hA5, 1, 8'h00, "S12 3.40 m (first reading: no rise)");
+        step(8'h20, 8'd32, 0, 1, 32'hA5, 1, 8'h00, "S12 +0.20 m: slow rise, no siren");
+        step(8'h20, 8'd48, 0, 1, 32'hA5, 1, 8'h80, "S12 +0.80 m: rapid rise -> siren while Normal");
+        step(8'h20, 8'd50, 0, 1, 32'hA5, 1, 8'h00, "S12 +0.10 m: rapid over, siren off");
+        step(8'h20, 8'd30, 0, 1, 32'hA5, 1, 8'h00, "S12 falling -1.00 m: never rapid");
+        step(8'h44, 8'd0,  0, 1, 32'hA5, 0, 8'h00, "S12 SET_RISE 0 disables");
+        step(8'h20, 8'd60, 0, 1, 32'hA5, 1, 8'h00, "S12 +1.50 m with rapid rise off");
         // ==== end of scenarios ====
         $display("tb_soc_flood: %0d checks, %0d failures", checks, errors);
         if (errors == 0) $display("tb_soc_flood PASSED");
