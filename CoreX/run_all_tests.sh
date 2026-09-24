@@ -72,6 +72,9 @@ add tb_s3_firmware testbench/top/tb_firmware.v "$S3 modules/imem/IMEM_FIRMWARE.v
 add tb_soc_gpio        testbench/soc/tb_soc_gpio.v        "$S3 modules/imem/IMEM_GPIO.v"
 add tb_soc_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$S3 modules/imem/IMEM_GPIO_FOLLOW.v"
 add tb_soc_echo        testbench/soc/tb_soc_echo.v        "$S3 modules/imem/IMEM_ECHO.v"
+add tb_soc_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$S3 modules/imem/IMEM_ECHO_GUIDE.v"
+add tb_soc_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$S3 modules/imem/IMEM_ORG_GPIO.v"
+add tb_soc_testfw      testbench/soc/tb_soc_testfw.v      "$S3 modules/imem/IMEM_TESTFW.v"
 
 # Canvas export (../hdl_stage3.v, if present): the same system tests against
 # the wiring ChipInventor generated. sim/canvas_variants.py patches the pins
@@ -84,12 +87,16 @@ if [ -f "$CANVAS_SRC" ]; then
     add tb_canvas_echo        testbench/soc/tb_soc_echo.v        "$BUILD/canvas/canvas_echo.v"
     add tb_canvas_gpio        testbench/soc/tb_soc_gpio.v        "$BUILD/canvas/canvas_gpio.v"
     add tb_canvas_gpio_follow testbench/soc/tb_soc_gpio_follow.v "$BUILD/canvas/canvas_gpio_follow.v"
+    add tb_canvas_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$BUILD/canvas/canvas_echo_guide.v"
+    add tb_canvas_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$BUILD/canvas/canvas_org_gpio.v"
+    add tb_canvas_testfw      testbench/soc/tb_soc_testfw.v      "$BUILD/canvas/canvas_testfw.v"
     # testbench/platform/: what to paste into ChipInventor. Run here on the
     # UNPATCHED export (raw_*), exactly as the platform simulates it.
     add tb_platform_isa       testbench/top/tb_isa.v               "$BUILD/canvas/raw_isa.v"
     add tb_platform_firmware  testbench/top/tb_firmware.v          "$BUILD/canvas/raw_firmware.v"
     add tb_platform_echo      testbench/platform/tb_platform_echo.v "$BUILD/canvas/raw_echo.v"
     add tb_platform_gpio      testbench/platform/tb_platform_gpio.v "$BUILD/canvas/raw_gpio_follow.v"
+    add tb_platform_testfw    testbench/platform/tb_platform_testfw.v "$BUILD/canvas/raw_testfw.v"
   else
     echo "canvas export found but could not be prepared:"; cat "$BUILD/canvas_prep.log"; exit 2
   fi

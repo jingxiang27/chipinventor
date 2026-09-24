@@ -25,7 +25,8 @@ sys.path.insert(0, str(HERE))
 import patch_hdl_pins  # noqa: E402
 
 ROMS = {"echo": "IMEM_ECHO", "isa": "IMEM_ISA", "firmware": "IMEM_FIRMWARE",
-        "gpio": "IMEM_GPIO", "gpio_follow": "IMEM_GPIO_FOLLOW"}
+        "gpio": "IMEM_GPIO", "gpio_follow": "IMEM_GPIO_FOLLOW",
+        "echo_guide": "IMEM_ECHO_GUIDE", "org_gpio": "IMEM_ORG_GPIO", "testfw": "IMEM_TESTFW"}
 
 
 def main():

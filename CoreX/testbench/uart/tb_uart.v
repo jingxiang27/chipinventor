@@ -154,7 +154,7 @@ module testbench();
     end
 
     // ---------------- bus master (firmware model) ----------------
-    integer tx_issued = 0, rx_got = 0, ctrl_reads = 0, busy_writes = 0;
+    integer tx_issued = 0, rx_got = 0, ctrl_reads = 0, busy_writes = 0, loads_only = 0;
 
     // Waveform: first ~20 frames only (the full run is ~15x longer).
     initial begin #(BIT_NS * 10 * 20) $dumpoff; end
@@ -199,24 +199,31 @@ module testbench();
                 bus_write(CONTROL, 32'h0);
             end
             else if (rd[2] && tx_issued < N_TX && !rx_stop_guard) begin
-                // Transmitter idle: start one byte, three different ways.
+                // Transmitter idle: start one byte, three different ways --
+                // or only load TXDATA, which must NOT send anything (the
+                // monitor flags any frame nobody asked for).
                 r = ($random(seed) & 32'h7fff_ffff) % 8;
                 b = $random(seed);
-                if (r < 5) begin                        // guide §2.3.3 echo style
-                    bus_write(TXDATA, {24'hFFFFFF, b}); // upper bits must be ignored
-                    tx_q[tx_wr] = b;
-                end else if (r < 7) begin               // guide §2.2.1 style
+                if (r < 4) begin                        // organizer's uart.s:
+                    bus_write(TXDATA, {24'hFFFFFF, b}); //   TXDATA (upper bits ignored),
+                    bus_read(CONTROL, rd);              //   then CONTROL |= TRANSMIT
+                    bus_write(CONTROL, rd | 32'h1);     //   (read-modify-write)
+                end else if (r < 6) begin               // TXDATA, then CONTROL = TRANSMIT
                     bus_write(TXDATA, b);
                     bus_write(CONTROL, 32'h1);
-                    tx_q[tx_wr] = b;
-                end else begin                          // TRANSMIT re-sends TXDATA
+                end else if (r < 7) begin               // TRANSMIT re-sends TXDATA
                     bus_write(CONTROL, 32'h1);
-                    tx_q[tx_wr] = last_txdata;
                     b = last_txdata;
+                end else begin                          // load only: no frame allowed
+                    bus_write(TXDATA, b);
+                    loads_only = loads_only + 1;
                 end
                 last_txdata = b;
-                tx_wr = tx_wr + 1;
-                tx_issued = tx_issued + 1;
+                if (r < 7) begin
+                    tx_q[tx_wr] = b;
+                    tx_wr = tx_wr + 1;
+                    tx_issued = tx_issued + 1;
+                end
 
                 // Sometimes rewrite TXDATA while the frame is in flight: it
                 // must neither start a second frame nor corrupt this one.
@@ -245,6 +252,7 @@ module testbench();
         check(rx_got == N_RX - rx_bad, "good frames received",  rx_got, N_RX - rx_bad);
         check(o_Tx === 1'b1,         "tx_o idle at end",        o_Tx, 1);
 
+        $display("tb_uart: %0d TXDATA-only loads sent nothing (as required)", loads_only);
         $display("tb_uart: sent %0d (%0d busy TXDATA rewrites), received %0d good + dropped %0d framing errors, %0d CONTROL polls",
                  tx_frames, busy_writes, rx_got, rx_bad, ctrl_reads);
         $display("tb_uart: %0d checks, %0d failures", checks, errors);

@@ -359,6 +359,25 @@ The platform simulates its own **unpatched** hdl.v (GPIO_PADS.pins_io dropped), 
 All four are run by the regression against the unpatched export (`raw_*` from `canvas_variants.py`),
 exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas` (per-block).
 
+### 2026-09-25 — UART is TRANSMIT-only; organizer firmware rebuilt (56/57, 1 intentional red)
+
+- `UART.v`: `TX_ON_TXDATA_WRITE` default **0** — only CONTROL.TRANSMIT starts a frame (lecture rule).
+  UART benches: per-case Test 2 now proves "TXDATA write alone sends nothing, TRANSMIT sends it" (43 checks);
+  the random bench mixes the organizer's read-modify-write TRANSMIT, CONTROL=1, re-send, and TXDATA-only loads
+  that must send nothing (54,354 checks). Both reject the old auto-send mode.
+- Firmware (assembled with `sim/rv32_asm.py`):
+  `organizer_uart.s` → **IMEM_ECHO.v** (replaces the guide's truncated echo; same module name as on the canvas),
+  `uart_echo_guide.s` → IMEM_ECHO_GUIDE.v (guide as printed — must echo **nothing**),
+  `organizer_gpio.s` → IMEM_ORG_GPIO.v, `organizer_main.s` → **IMEM_TESTFW.v** (reconstructed test firmware:
+  P3–P0 → P7–P4 + echo; replace with the official files when released).
+- New system tests: `tb_soc_echo_guide`, `tb_soc_org_gpio` (all 16 nibbles), `tb_soc_testfw` (emu-style steps,
+  incl. "outputs hold until a byte is echoed"), platform `tb_platform_testfw` (canvas IMEM_TESTFW).
+- ⬜ **Canvas (user):** set the UART block parameter `TX_ON_TXDATA_WRITE` to **0** (the export has
+  `#(.TX_ON_TXDATA_WRITE(1))`), re-upload `IMEM_ECHO.v` (new ROM), re-export `hdl_stage3.v`.
+  Until then `tb_canvas_echo_guide` is red on purpose (the export echoes 3 frames; must be 0).
+- Toolchain: riscv-collab 2026.08.27 `riscv64-elf-ubuntu-24.04-gcc` in `~/opt/riscv`
+  (`-march=rv32i_zmmul -mabi=ilp32`).
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**

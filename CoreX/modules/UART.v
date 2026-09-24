@@ -1,12 +1,13 @@
 module UART #(
     parameter integer CLK_HZ = 25_000_000,
     parameter integer BAUD   = 115_200,
-    // The guide contradicts itself on how a transmission starts: §2.2.1 says
-    // the byte is sent only when TRANSMIT is set, but the §2.3.3 echo example
-    // writes TXDATA and never sets TRANSMIT. With 1, either starts a frame
-    // (requests while a frame is in flight are ignored), so both firmware
-    // styles send exactly one byte. Set 0 for the strictly spec-literal UART.
-    parameter         TX_ON_TXDATA_WRITE = 1
+    // 0 (spec): only setting CONTROL.TRANSMIT starts a transmission; writing
+    // TXDATA just loads the byte (guide 2.2.1). The kickoff lecture states it
+    // as a project rule ("some processors transmit automatically when you
+    // write this field -- we're not going to do this"), and the organizer's
+    // uart.s sets TRANSMIT after writing TXDATA; the printed 2.3.3 echo omits
+    // that step. 1 = also start on a TXDATA write (non-spec, experiments only).
+    parameter         TX_ON_TXDATA_WRITE = 0
 ) (
     input  wire        i_Clk,
     input  wire        i_Rst,

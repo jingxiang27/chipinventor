@@ -202,21 +202,26 @@ module testbench();
         check1(o_Tx, 1'b1, "Test 1c - tx_o idles high");
 
         // -------------------------------------------------------------
-        // Test 2: writing TXDATA sends one 8-N-1 frame (guide §2.3.3 style)
+        // Test 2: writing TXDATA only loads the byte; setting TRANSMIT sends
+        // it (guide 2.2.1 -- the lecture rules out auto-send on a TXDATA write)
         // -------------------------------------------------------------
+        bus_write(TXDATA, 32'h5A);
+        expect_idle(BIT_NS * 12, "Test 2a - TXDATA write alone starts no frame");
+        bus_read(CONTROL, rd);
+        check1(rd[2], 1'b1, "Test 2b - TXDONE still 1 (nothing started)");
         fork
-            bus_write(TXDATA, 32'h5A);
+            bus_write(CONTROL, 32'h1);
             ext_recv(rb, ok);
             begin
                 #(BIT_NS * 4);
                 bus_read(CONTROL, rd);
-                check1(rd[2], 1'b0, "Test 2a - TXDONE = 0 while the frame is on the wire");
+                check1(rd[2], 1'b0, "Test 2c - TXDONE = 0 while the frame is on the wire");
             end
         join
-        check1(ok, 1'b1, "Test 2b - frame has start bit 0 and stop bit 1");
-        check32(rb, 32'h5A, "Test 2c - received byte 0x5A");
+        check1(ok, 1'b1, "Test 2d - TRANSMIT: frame has start bit 0 and stop bit 1");
+        check32(rb, 32'h5A, "Test 2e - received byte 0x5A");
         bus_read(CONTROL, rd);
-        check1(rd[2], 1'b1, "Test 2d - TXDONE = 1 after the frame completes");
+        check1(rd[2], 1'b1, "Test 2f - TXDONE = 1 after the frame completes");
 
         // -------------------------------------------------------------
         // Test 3: TXDATA is read/write
@@ -256,6 +261,7 @@ module testbench();
         // Test 6: bit period is exactly 217 clocks (115200 baud @ 25 MHz)
         // -------------------------------------------------------------
         bus_write(TXDATA, 32'h01);          // start bit 0, then data bit 0 = 1
+        bus_write(CONTROL, 32'h1);
         @(negedge o_Tx); t0 = $realtime;
         @(posedge o_Tx);
         check32($rtoi($realtime - t0), $rtoi(BIT_NS), "Test 6 - start bit lasts exactly one bit period (ns)");
@@ -292,7 +298,7 @@ module testbench();
         // -------------------------------------------------------------
         fork
             ext_send(8'h96, BIT_NS, 1'b1);
-            bus_write(TXDATA, 32'h69);
+            begin bus_write(TXDATA, 32'h69); bus_write(CONTROL, 32'h1); end
             ext_recv(rb, ok);
         join
         check32(rb, 32'h69, "Test 10a - transmitted 0x69 while receiving");
@@ -306,6 +312,7 @@ module testbench();
         // -------------------------------------------------------------
         loopback = 1;
         bus_write(TXDATA, 32'hA7);
+        bus_write(CONTROL, 32'h1);
         wait_rxdone(ok);
         check1(ok, 1'b1, "Test 11a - loopback frame received");
         bus_read(RXDATA, rd);
@@ -393,6 +400,7 @@ module testbench();
         // Test 18: reset in the middle of a frame returns the line to idle
         // -------------------------------------------------------------
         bus_write(TXDATA, 32'h00);              // data bits all low
+        bus_write(CONTROL, 32'h1);
         #(BIT_NS * 3);
         check1(o_Tx, 1'b0, "Test 18a - mid-frame, line is low");
         do_reset;

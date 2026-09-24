@@ -1,6 +1,8 @@
-# Block Guide Stage 3 Part 1, section 2.3.3 -- UART echo, verbatim.
-# Every byte received on rx_i is sent back on tx_o. Note it writes TXDATA
-# and never sets TRANSMIT: this relies on UART.v's TX_ON_TXDATA_WRITE = 1.
+# Organizer's uart.s (UART echo), transcribed from the Stage 3 kickoff lecture
+# (Class/Video.mp4, 42:09-44:26, repo RVBL-2-AWS-FPGA/assembly/src/uart.s).
+# Same as guide 2.3.3 plus the "Send data" block the printed guide omits:
+# after loading TXDATA it sets CONTROL.TRANSMIT with a read-modify-write.
+# Replace with the official file when the organizer releases it.
 
 .equ UART_BASE,                0xF1000000
 .equ UART_TXDATA,              0x0000
@@ -28,7 +30,12 @@ _check_txdone:
     andi t0, t0, UART_CONTROL_TXDONE
     beq t0, zero, _check_txdone
 
-    /* Send data */
+    /* Data to send */
     sw t1, UART_TXDATA(s0)
+
+    /* Send data */
+    lw t0, UART_CONTROL(s0)
+    ori t0, t0, UART_CONTROL_TRANSMIT
+    sw t0, UART_CONTROL(s0)
 
     j _check_rxdone
