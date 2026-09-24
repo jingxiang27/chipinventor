@@ -381,6 +381,14 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   as auipc+addi. `rv32_asm.py` now matches: all 6 guide/organizer programs are **bit-identical to GNU as**,
   and the Stage 2 official hex check is still 216/216. (ROMs are 1–2 words shorter than before.)
 
+### 2026-09-25 — application chosen: flood telemetry terminal (spec written)
+
+- Design session settled the application: **KelantanFloodLink**, a remote flood-telemetry terminal at
+  Sg. Kelantan di Air Mulih (official JPS thresholds Alert 9.00 / Warning 9.82 / Danger 10.65 m), UART =
+  satellite link, CCSDS CRC16 on every command, ECC-protected store-and-forward log, local siren logic.
+- **Spec: `docs/superpowers/specs/2026-09-25-flood-terminal-design.md`** — commands, bytes, pins,
+  behaviour, and the test scenarios with real CRC values. ⬜ user review → implementation plan → build.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**
