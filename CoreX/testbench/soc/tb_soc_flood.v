@@ -222,6 +222,39 @@ module testbench();
         step(8'h20, 8'd30, 0, 1, 32'hA5, 1, 8'h00, "S12 falling -1.00 m: never rapid");
         step(8'h44, 8'd0,  0, 1, 32'hA5, 0, 8'h00, "S12 SET_RISE 0 disables");
         step(8'h20, 8'd60, 0, 1, 32'hA5, 1, 8'h00, "S12 +1.50 m with rapid rise off");
+        // ---- S4/S5a: acknowledge at Danger, re-arm when it clears ----
+        do_reset;
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S5a SET_RISE 0");
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "S5a 10.65 m -> Danger + siren");
+        press_button;
+        check(pins_io[7:4] === 4'h4, "S4 acknowledge: siren off, Danger LED on", pins_io[7:4], 4'h4);
+        step(8'h50, 8'h00,  0, 4, 32'h57AD0000, 0, 8'h00, "S4 STATUS: silenced, Danger, above normal");
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'h40, "S5a still Danger: stays silenced");
+        step(8'h20, 8'd172, 0, 1, 32'hA5, 1, 8'h20, "S5a back to Warning: silence cleared");
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "S5a Danger again: siren sounds");
+
+        // ---- S5b: silenced during a rapid-rise siren, re-armed by a higher class ----
+        do_reset;
+        step(8'h44, 8'd17,  0, 1, 32'hA5, 0, 8'h00, "S5b SET_RISE 17 (0.85 m)");
+        step(8'h20, 8'd140, 0, 1, 32'hA5, 1, 8'h10, "S5b 9.00 m -> Alert");
+        step(8'h20, 8'd157, 0, 1, 32'hA5, 1, 8'hA0, "S5b +0.85 m -> Warning + rapid siren");
+        press_button;
+        check(pins_io[7:4] === 4'h2, "S5b acknowledged: Warning LED, siren off", pins_io[7:4], 4'h2);
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "S5b +0.80 m -> Danger (higher class) re-arms");
+
+        // ---- S5c: a HELD button cannot swallow a re-armed siren ----
+        do_reset;
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S5c SET_RISE 0");
+        step(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "S5c Danger + siren");
+        hold_button(1'b1);
+        check(pins_io[7:4] === 4'h4, "S5c press (held) silences", pins_io[7:4], 4'h4);
+        step(8'h44, 8'd10,  0, 1, 32'hA5, 0, 8'h00, "S5c SET_RISE 10 (button still held)");
+        step(8'h20, 8'd200, 0, 1, 32'hA5, 1, 8'hC0, "S5c rapid rise re-arms despite held button");
+        hold_button(1'b1);
+        check(pins_io[7:4] === 4'hC, "S5c held button does not re-silence", pins_io[7:4], 4'hC);
+        hold_button(1'b0);
+        press_button;
+        check(pins_io[7:4] === 4'h4, "S5c a new press silences again", pins_io[7:4], 4'h4);
         // ==== end of scenarios ====
         $display("tb_soc_flood: %0d checks, %0d failures", checks, errors);
         if (errors == 0) $display("tb_soc_flood PASSED");

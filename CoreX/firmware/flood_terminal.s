@@ -338,8 +338,30 @@ _uo_write:
     sw   t2, GPIO_DATAOUT(s0)
     ret
 
-# check_button: replaced in Task 5
+# check_button: a NEW press of P0 (edge-triggered, so a held/stuck button
+# cannot silence future alarms) silences a sounding siren (spec 8.5)
 check_button:
+    lw   t0, GPIO_DATAIN(s0)
+    andi t0, t0, 1
+    lw   t1, ST_BTN_PREV(s11)
+    sw   t0, ST_BTN_PREV(s11)
+    beqz t0, _cb_ret                 # not pressed
+    bnez t1, _cb_ret                 # still held from before: not a new press
+    lw   t0, ST_CLASS(s11)
+    li   t1, 3
+    beq  t0, t1, _cb_request
+    lw   t1, ST_RAPID(s11)
+    beqz t1, _cb_ret                 # nothing to silence
+_cb_request:
+    lw   t1, ST_SILENCED(s11)
+    bnez t1, _cb_ret
+    li   t1, 1
+    sw   t1, ST_SILENCED(s11)
+    sw   t0, ST_CLASS_AT_SIL(s11)
+    mv   s9, ra
+    jal  ra, update_outputs
+    mv   ra, s9
+_cb_ret:
     ret
 
 /* ---------------------------------------------------------------- ECC */
