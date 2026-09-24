@@ -153,8 +153,6 @@ _badcrc_reply:
     j    main_loop
 
 /* Not implemented yet -- replaced by Tasks 4-7 */
-cmd_fetch:
-cmd_flip:
 cmd_stage:
 cmd_set_alert:
 cmd_set_warning:
@@ -233,6 +231,68 @@ _rd_log:
 
 cmd_set_rise:
     sw   s3, ST_RISE_LIMIT(s11)
+    j    reply_ok
+
+/* ---------------------------------------------------------------- FETCH_LOG */
+cmd_fetch:
+    li   t0, 1
+    bltu t0, s3, reply_invalid       # data must be 0 or 1
+    slli s5, s3, 2                   # first entry: 0 or 4
+    addi s6, s5, 4
+_fe_loop:
+    lw   t0, ST_LOG_HEAD(s11)        # head = oldest entry
+    add  t0, t0, s5
+    andi t0, t0, 7
+    slli t0, t0, 2
+    add  s7, t0, s11
+    lw   a0, ST_LOG(s7)
+    jal  ra, ecc_decode              # a0 = byte, a1 = 0/1/2
+    beqz a1, _fe_send
+    li   t0, 1
+    bne  a1, t0, _fe_uncorr
+    lw   t0, ST_ECC_CORR(s11)        # corrected: count (sat 15), scrub
+    li   t1, 15
+    bgeu t0, t1, _fe_scrub
+    addi t0, t0, 1
+    sw   t0, ST_ECC_CORR(s11)
+    j    _fe_scrub
+_fe_uncorr:
+    lw   t0, ST_ECC_UNCORR(s11)      # uncorrectable: count (sat 15), flag 0xFF
+    li   t1, 15
+    bgeu t0, t1, _fe_flag
+    addi t0, t0, 1
+    sw   t0, ST_ECC_UNCORR(s11)
+_fe_flag:
+    li   a0, 0xFF
+_fe_scrub:
+    mv   s2, a0                      # rewrite the word so it is not counted twice
+    jal  ra, ecc_encode
+    sw   a0, ST_LOG(s7)
+    mv   a0, s2
+_fe_send:
+    jal  ra, tx_byte
+    addi s5, s5, 1
+    bne  s5, s6, _fe_loop
+    j    main_loop
+
+/* ---------------------------------------------------------------- FLIP_TEST */
+cmd_flip:
+    andi t0, s3, 0xF0
+    bnez t0, reply_invalid
+    lw   t0, ST_LOG_HEAD(s11)
+    andi t1, s3, 7
+    add  t0, t0, t1
+    andi t0, t0, 7
+    slli t0, t0, 2
+    add  t0, t0, s11
+    lw   t1, ST_LOG(t0)
+    li   t2, 0x40                    # position 6 (d2)
+    andi t3, s3, 8
+    beqz t3, _fl_apply
+    li   t2, 0x840                   # positions 6 and 11 (d2, d6)
+_fl_apply:
+    xor  t1, t1, t2
+    sw   t1, ST_LOG(t0)
     j    reply_ok
 
 /* ---------------------------------------------------------------- STATUS */
@@ -413,5 +473,59 @@ ecc_encode:
     mv   a2, a3                      # overall parity over bits 12:1
     jal  ra, parity
     or   a0, a3, a2
+    mv   ra, s8
+    ret
+
+# ecc_decode: a0 = codeword -> a0 = data byte, a1 = 0 clean / 1 corrected / 2 uncorrectable
+ecc_decode:
+    mv   s8, ra
+    mv   a3, a0
+    li   t4, 0                       # syndrome
+    li   t6, 0xAAA                   # p1 group incl. position 1
+    and  a2, a3, t6
+    jal  ra, parity
+    or   t4, t4, a2
+    li   t6, 0xCCC                   # p2 group incl. position 2
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 1
+    or   t4, t4, a2
+    li   t6, 0x10F0                  # p4 group incl. position 4
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 2
+    or   t4, t4, a2
+    li   t6, 0x1F00                  # p8 group incl. position 8
+    and  a2, a3, t6
+    jal  ra, parity
+    slli a2, a2, 3
+    or   t4, t4, a2
+    li   t6, 0x1FFF                  # overall parity of all 13 bits
+    and  a2, a3, t6
+    jal  ra, parity
+    li   a1, 0
+    bnez a2, _dec_odd
+    beqz t4, _dec_extract            # clean
+    li   a1, 2                       # s != 0, even parity: double error
+    j    _dec_extract
+_dec_odd:
+    li   a1, 1
+    li   t0, 12
+    bltu t0, t4, _dec_bad            # s > 12 cannot be a single error
+    li   t0, 1
+    sll  t0, t0, t4                  # s = 0 -> bit 0 (overall parity bit)
+    xor  a3, a3, t0
+    j    _dec_extract
+_dec_bad:
+    li   a1, 2
+_dec_extract:
+    srli t0, a3, 3
+    andi a0, t0, 0x01
+    srli t0, a3, 4
+    andi t0, t0, 0x0E
+    or   a0, a0, t0
+    srli t0, a3, 5
+    andi t0, t0, 0xF0
+    or   a0, a0, t0
     mv   ra, s8
     ret

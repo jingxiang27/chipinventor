@@ -255,6 +255,44 @@ module testbench();
         hold_button(1'b0);
         press_button;
         check(pins_io[7:4] === 4'h4, "S5c a new press silences again", pins_io[7:4], 4'h4);
+        // ---- S8: log -- empty entries, then the newest 8 of 10, oldest first ----
+        do_reset;
+        step(8'h44, 8'd0,  0, 1, 32'hA5, 0, 8'h00, "S8 SET_RISE 0");
+        step(8'h20, 8'd11, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 11");
+        step(8'h20, 8'd12, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 12");
+        step(8'h20, 8'd13, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 13");
+        // Stored codewords follow the spec 8.8 layout (values computed
+        // independently from the spec): log words are DMEM words 16..23.
+        check(DUT.blk2976_48.r_Ram[16] === 32'h0AA, "S8 codeword of raw 11 (spec 8.8 layout)", DUT.blk2976_48.r_Ram[16], 32'h0AA);
+        check(DUT.blk2976_48.r_Ram[17] === 32'h0C3, "S8 codeword of raw 12", DUT.blk2976_48.r_Ram[17], 32'h0C3);
+        check(DUT.blk2976_48.r_Ram[18] === 32'h0CC, "S8 codeword of raw 13", DUT.blk2976_48.r_Ram[18], 32'h0CC);
+        step(8'h30, 8'd0,  0, 4, 32'h00000000, 0, 8'h00, "S8 FETCH_LOG 0: 4 empty entries");
+        step(8'h30, 8'd1,  0, 4, 32'h000B0C0D, 0, 8'h00, "S8 FETCH_LOG 1: empty, 11, 12, 13");
+        step(8'h20, 8'd14, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 14");
+        step(8'h20, 8'd15, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 15");
+        step(8'h20, 8'd16, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 16");
+        step(8'h20, 8'd17, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 17");
+        step(8'h20, 8'd18, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 18");
+        step(8'h20, 8'd19, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 19");
+        step(8'h20, 8'd20, 0, 1, 32'hA5, 0, 8'h00, "S8 reading 20");
+        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S8 FETCH_LOG 0: 13..16 (oldest)");
+        step(8'h30, 8'd1,  0, 4, 32'h11121314, 0, 8'h00, "S8 FETCH_LOG 1: 17..20 (newest)");
+        step(8'h30, 8'd2,  0, 1, 32'h3C, 0, 8'h00, "S8 FETCH_LOG 2 rejected");
+
+        // ---- S9: single bit flip corrected, scrubbed, counted once ----
+        step(8'h31, 8'h02, 0, 1, 32'hA5, 0, 8'h00, "S9 FLIP_TEST entry 2, one bit");
+        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S9 FETCH_LOG 0: corrected value");
+        step(8'h50, 8'h00, 0, 4, 32'h40140001, 0, 8'h00, "S9 STATUS: ECC corrected = 1");
+        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S9 refetch after scrub");
+        step(8'h50, 8'h00, 0, 4, 32'h40140001, 0, 8'h00, "S9 STATUS: still 1 (scrubbed)");
+
+        // ---- S10: double bit flip detected, flagged 0xFF, counted once ----
+        step(8'h31, 8'h0D, 0, 1, 32'hA5, 0, 8'h00, "S10 FLIP_TEST entry 5, two bits");
+        step(8'h30, 8'd1,  0, 4, 32'h11FF1314, 0, 8'h00, "S10 FETCH_LOG 1: entry 5 = FF");
+        step(8'h50, 8'h00, 0, 4, 32'h40140011, 0, 8'h00, "S10 STATUS: uncorrectable = 1");
+        step(8'h30, 8'd1,  0, 4, 32'h11FF1314, 0, 8'h00, "S10 refetch: still FF");
+        step(8'h50, 8'h00, 0, 4, 32'h40140011, 0, 8'h00, "S10 STATUS: still 1");
+        step(8'h31, 8'h10, 0, 1, 32'h3C, 0, 8'h00, "S10 FLIP_TEST bits 7:4 != 0 rejected");
         // ==== end of scenarios ====
         $display("tb_soc_flood: %0d checks, %0d failures", checks, errors);
         if (errors == 0) $display("tb_soc_flood PASSED");
