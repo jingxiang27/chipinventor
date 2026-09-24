@@ -85,6 +85,14 @@ if [ -f "$CANVAS_SRC" ]; then
   PASTE=$BUILD/paste
   python3 sim/make_paste_hdl.py "$CANVAS_SRC" "$PASTE" > "$BUILD/paste.log" 2>&1 \
     || { echo "paste generation failed:"; cat "$BUILD/paste.log"; exit 2; }
+  # The committed paste files (and hdl_stage3.v itself) must equal what the
+  # generator makes from the current RTL and ROMs -- a stale file pasted into
+  # ChipInventor would test an old design.
+  STALE=""
+  for f in "$PASTE"/hdl_*.v; do
+    cmp -s "$f" "chipinventor/$(basename "$f")" || STALE="$STALE chipinventor/$(basename "$f")"
+  done
+  cmp -s "$PASTE/hdl_echo.v" "$CANVAS_SRC" || STALE="$STALE ../hdl_stage3.v"
   add tb_canvas_isa         testbench/top/tb_isa.v                "$PASTE/hdl_isa.v"
   add tb_canvas_firmware    testbench/top/tb_firmware.v           "$PASTE/hdl_firmware.v"
   add tb_canvas_echo        testbench/soc/tb_soc_echo.v           "$PASTE/hdl_echo.v"
@@ -147,6 +155,11 @@ done
 
 echo
 echo "$pass passed, $fail failed"
+if [ -n "${STALE:-}" ]; then
+  echo "STALE ChipInventor paste files:$STALE"
+  echo "  regenerate: python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor && cp chipinventor/hdl_echo.v ../hdl_stage3.v"
+  exit 1
+fi
 if [ $((pass + fail)) -eq 0 ]; then
   echo "No tests matched -- refusing to report success."
   exit 1
