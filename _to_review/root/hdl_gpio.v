@@ -1,4 +1,5 @@
 
+
 //  ---------- INLCUDED BLOCK: GPIO  ---------- 
 module GPIO (
     input  wire        i_Clk,
@@ -85,8 +86,10 @@ module top (
   input wire i_We,
   input wire i_Oe,
   output wire [31:0] o_Data,
-  inout wire [7:0] inout,
-  input wire [31:0] i_Data
+  input wire [31:0] i_Data,
+  output wire [7:0] o_Pins_Out,
+  output wire [7:0] 0_Pins_Oe,
+  inout wire [7:0] Pins_io
 
 );
 
@@ -95,7 +98,7 @@ module top (
  wire w_2;
 
 //Interface Assigns
-	assign inout[7:0] = w_1 ? w_2 : 1'bZ ;
+	assign Pins_io[7:0] = w_1 ? w_2 : 1'bZ ;
 
 //Instances of Modules
 GPIO blk4579_1 (
@@ -105,12 +108,11 @@ GPIO blk4579_1 (
          .i_We (i_We),
          .i_Oe (i_Oe),
          .o_Data (o_Data[31:0]),
-         .i_Pins_In (inout[7:0]),
          .i_Data (i_Data[31:0]),
-         .o_Pins_Out (w_1),
-         .o_Pins_Oe (w_2)
+         .o_Pins_Out (o_Pins_Out[7:0]),
+         .o_Pins_Oe (0_Pins_Oe[7:0]),
+         .i_Pins_In (Pins_io[7:0])
      );
 
 
 endmodule
-

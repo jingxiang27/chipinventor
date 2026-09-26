@@ -2,3 +2,7 @@
 Class/*.mp4
 # superpowers plan-execution workspaces (scratch)
 .superpowers/
+# organizer's confidential Stage 3 repo (cloned separately; do not redistribute)
+CCX_Malaysia_Edition_Stage_3/
+# another team's Stage 2 report, kept locally for reference only
+Report_Equire13/
