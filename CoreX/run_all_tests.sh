@@ -75,6 +75,7 @@ add tb_soc_echo        testbench/soc/tb_soc_echo.v        "$S3 modules/imem/IMEM
 add tb_soc_echo_guide  testbench/soc/tb_soc_echo_guide.v  "$S3 modules/imem/IMEM_ECHO_GUIDE.v"
 add tb_soc_org_gpio    testbench/soc/tb_soc_org_gpio.v    "$S3 modules/imem/IMEM_ORG_GPIO.v"
 add tb_soc_testfw      testbench/soc/tb_soc_testfw.v      "$S3 modules/imem/IMEM_TESTFW.v"
+add tb_official_testfw testbench/soc/tb_official_testfw.v "$S3 modules/imem/IMEM_TESTFW.v"
 add tb_soc_flood       testbench/soc/tb_soc_flood.v       "$S3 modules/imem/IMEM_FLOOD.v"
 
 # Canvas export (../hdl_stage3.v): the system tests on the files the user pastes
@@ -101,6 +102,7 @@ if [ -f "$CANVAS_SRC" ]; then
   add tb_canvas_echo_guide  testbench/soc/tb_soc_echo_guide.v     "$PASTE/hdl_echo_guide.v"
   add tb_canvas_org_gpio    testbench/soc/tb_soc_org_gpio.v       "$PASTE/hdl_org_gpio.v"
   add tb_canvas_testfw      testbench/soc/tb_soc_testfw.v         "$PASTE/hdl_testfw.v"
+  add tb_canvas_official_testfw testbench/soc/tb_official_testfw.v "$PASTE/hdl_testfw.v"
   add tb_platform_echo      testbench/platform/tb_platform_echo.v   "$PASTE/hdl_echo.v"
   add tb_platform_gpio      testbench/platform/tb_platform_gpio.v   "$PASTE/hdl_gpio_follow.v"
   add tb_platform_testfw    testbench/platform/tb_platform_testfw.v "$PASTE/hdl_testfw.v"
