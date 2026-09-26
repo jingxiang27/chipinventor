@@ -93,7 +93,12 @@ if [ -f "$CANVAS_SRC" ]; then
   for f in "$PASTE"/hdl_*.v; do
     cmp -s "$f" "chipinventor/$(basename "$f")" || STALE="$STALE chipinventor/$(basename "$f")"
   done
-  cmp -s "$PASTE/hdl_echo.v" "$CANVAS_SRC" || STALE="$STALE ../hdl_stage3.v"
+  # hdl_stage3.v is either a raw canvas export (the source; not compared) or a
+  # generated design, which must equal the generated file for the ROM it holds.
+  CANVAS_ROM=$(python3 sim/make_paste_hdl.py --identify "$CANVAS_SRC")
+  if head -1 "$CANVAS_SRC" | grep -q "^// Ready-to-paste"; then
+    cmp -s "$PASTE/hdl_$CANVAS_ROM.v" "$CANVAS_SRC" 2>/dev/null || STALE="$STALE ../hdl_stage3.v"
+  fi
   add tb_canvas_isa         testbench/top/tb_isa.v                "$PASTE/hdl_isa.v"
   add tb_canvas_firmware    testbench/top/tb_firmware.v           "$PASTE/hdl_firmware.v"
   add tb_canvas_echo        testbench/soc/tb_soc_echo.v           "$PASTE/hdl_echo.v"
@@ -159,7 +164,8 @@ echo
 echo "$pass passed, $fail failed"
 if [ -n "${STALE:-}" ]; then
   echo "STALE ChipInventor paste files:$STALE"
-  echo "  regenerate: python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor && cp chipinventor/hdl_echo.v ../hdl_stage3.v"
+  echo "  regenerate: python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor"
+  echo "  (and if hdl_stage3.v is listed: cp chipinventor/hdl_${CANVAS_ROM}.v ../hdl_stage3.v)"
   exit 1
 fi
 if [ $((pass + fail)) -eq 0 ]; then
