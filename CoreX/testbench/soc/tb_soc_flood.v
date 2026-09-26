@@ -3,9 +3,9 @@
 // System test: flood telemetry terminal (firmware/flood_terminal.s) on the
 // whole SoC, chip pins only -- spec docs/superpowers/specs/2026-09-25-flood-
 // terminal-design.md. Drives the chip exactly as ./emu would and prints the
-// equivalent ./emu line ("VERIFIED ./emu ...") for every step that passed.
-// Wire order is [CMD][DATA][CRC_HI][CRC_LO]; the printed -t4 value assumes
-// the first byte is the most significant (to confirm with the organizer).
+// complete ./emu command line for every self-contained emulator run ("EMU RUN").
+// Wire order is [CMD][DATA][CRC_LO][CRC_HI]: ./emu sends multi-byte values
+// least-significant byte first, so a command is -t4 0x{CRC16}{DATA}{CMD}.
 module testbench();
 
     localparam integer CLK_NS  = 40;                       // 25 MHz
@@ -103,23 +103,82 @@ module testbench();
             e0 = errors;
             crc = crc16(c, d) ^ (bad_crc ? 16'h0001 : 16'h0000);
             fork
-                begin send_byte(c); send_byte(d); send_byte(crc[15:8]); send_byte(crc[7:0]); end
+                begin send_byte(c); send_byte(d); send_byte(crc[7:0]); send_byte(crc[15:8]); end
                 recv_reply(n, v, ok);
             join
             check(ok, what, ok, 1);
             check(v === want, what, v, want);
             repeat (200) @(posedge clk);
             if (check_o) check(pins_io[7:4] === want_o[7:4], what, pins_io[7:4], want_o[7:4]);
-            if (errors == e0) begin
-                if (n == 1 && check_o)
-                    $display("VERIFIED ./emu -t4 0x%02X%02X%04X -r1 0x%02X -o 0x%02X   # %0s", c, d, crc, want[7:0], want_o, what);
-                else if (n == 1)
-                    $display("VERIFIED ./emu -t4 0x%02X%02X%04X -r1 0x%02X   # %0s", c, d, crc, want[7:0], what);
-                else if (check_o)
-                    $display("VERIFIED ./emu -t4 0x%02X%02X%04X -r4 0x%08X -o 0x%02X   # %0s", c, d, crc, want, want_o, what);
-                else
-                    $display("VERIFIED ./emu -t4 0x%02X%02X%04X -r4 0x%08X   # %0s", c, d, crc, want, what);
+        end
+    endtask
+
+    // ---------------- ./emu runs (each: from reset, <= 8 reply bytes) ----
+    // Uppercase hex with a fixed number of digits (Icarus prints %h lowercase)
+    function string HX(input [31:0] v, input integer digits);
+        integer i;
+        reg [3:0] dg;
+        string t;
+        begin
+            t = "";
+            for (i = digits - 1; i >= 0; i = i - 1) begin
+                dg = v[i*4 +: 4];
+                t = {t, $sformatf("%c", (dg < 10) ? (8'd48 + dg) : (8'd55 + dg))};
             end
+            HX = t;
+        end
+    endfunction
+
+    string  emu_args, emu_name;
+    integer emu_bytes, emu_err0;
+
+    task emu_begin(input string name);
+        begin
+            do_reset;                                  // ./emu resets the FPGA first
+            emu_name = name; emu_args = "-d 0xF0"; emu_bytes = 0; emu_err0 = errors;
+        end
+    endtask
+
+    // One -t4 command (bad_crc: CRC low bit flipped) + its -r1/-r4 reply
+    // (+ -o if check_o). want is in arrival order (first byte = MSB), as in
+    // step(); ./emu puts the first byte in the LSB, so values are byte-swapped.
+    task emu_cmd(input [7:0] c, input [7:0] d, input bad_crc, input integer n, input [31:0] want,
+                 input check_o, input [7:0] want_o, input [8*48-1:0] what);
+        reg [15:0] crc;
+        begin
+            step(c, d, bad_crc, n, want, check_o, want_o, what);
+            crc = crc16(c, d) ^ (bad_crc ? 16'h0001 : 16'h0000);
+            emu_args = {emu_args, " -t4 0x", HX({crc, d, c}, 8)};
+            if (n == 1) emu_args = {emu_args, " -r1 0x", HX(want[7:0], 2)};
+            else        emu_args = {emu_args, " -r4 0x", HX({want[7:0], want[15:8], want[23:16], want[31:24]}, 8)};
+            if (check_o) emu_args = {emu_args, " -o 0x", HX(want_o, 2)};
+            emu_bytes = emu_bytes + n;
+        end
+    endtask
+
+    // -i: drive P3-P0 (P0 = acknowledge button), then let the firmware see it
+    task emu_in(input [3:0] v);
+        begin
+            button = v[0];
+            repeat (3000) @(posedge clk);
+            emu_args = {emu_args, " -i 0x", HX(v, 2)};
+        end
+    endtask
+
+    task emu_out(input [7:0] want_o, input [8*48-1:0] what);
+        begin
+            check(pins_io[7:4] === want_o[7:4], what, pins_io[7:4], want_o[7:4]);
+            emu_args = {emu_args, " -o 0x", HX(want_o, 2)};
+        end
+    endtask
+
+    task emu_end;
+        begin
+            check(emu_bytes <= 8, "emu run within the 8-byte reply limit", emu_bytes, 8);
+            if (errors == emu_err0)
+                $display("EMU RUN %0s -- verified, %0d of 8 reply bytes:\n  ./emu %0s", emu_name, emu_bytes, emu_args);
+            else
+                $display("  [FAIL] EMU RUN %0s", emu_name);
         end
     endtask
 
@@ -159,7 +218,6 @@ module testbench();
     initial begin
         $dumpfile("testbench.vcd");
         $dumpvars(0, testbench.rx, testbench.tx, testbench.pins_io, testbench.button);
-        $display("./emu -d 0xF0   # P3-P0 inputs, P7-P4 outputs (set once)");
         check(crc16(8'h20, 8'h1C) === 16'hC854, "reference CRC model (spec table)", crc16(8'h20, 8'h1C), 16'hC854);
 
         // ---- S1: boot status ----
@@ -185,7 +243,7 @@ module testbench();
             reg [31:0] v; reg ok;
             fork
                 begin send_byte(8'h50); send_byte(8'h00); #(BYTE_NS * 4);
-                      send_byte(c16[15:8]); send_byte(c16[7:0]); end
+                      send_byte(c16[7:0]); send_byte(c16[15:8]); end
                 recv_reply(4, v, ok);
             join
             check(ok && v === 32'h00000100, "S13b packet with a 4-byte-time gap accepted", v, 32'h100);
@@ -310,6 +368,71 @@ module testbench();
         step(8'h43, 8'hE8,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_DANGER 0x03E8 = 10.00 m");
         step(8'h20, 8'd160, 0, 1, 32'hA5, 1, 8'hC0, "S11 10.00 m -> Danger under new threshold");
         step(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "S11 rejected updates changed nothing");
+        // ---- EMU-R1: normal river + telemetry ----
+        emu_begin("R1 normal river (3.40 m) + STATUS telemetry");
+        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R1 READING 3.40 m");
+        emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0000, 0, 8'h00, "R1 STATUS");
+        emu_end;
+
+        // ---- EMU-R2: rising river, official JPS levels ----
+        emu_begin("R2 rising river: Normal -> Alert -> Warning");
+        emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R2 SET_RISE 0");
+        emu_cmd(8'h20, 8'd139, 0, 1, 32'hA5, 1, 8'h00, "R2 8.95 m Normal");
+        emu_cmd(8'h20, 8'd140, 0, 1, 32'hA5, 1, 8'h10, "R2 9.00 m Alert");
+        emu_cmd(8'h20, 8'd157, 0, 1, 32'hA5, 1, 8'h20, "R2 9.85 m Warning");
+        emu_end;
+
+        // ---- EMU-R3: Danger, siren, acknowledge ----
+        emu_begin("R3 Danger -> siren -> acknowledge (P0)");
+        emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R3 SET_RISE 0");
+        emu_cmd(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "R3 10.65 m Danger + siren");
+        emu_in(4'h1);
+        emu_out(8'h40, "R3 acknowledged: siren off, Danger LED on");
+        emu_in(4'h0);
+        emu_cmd(8'h50, 8'h00,  0, 4, 32'h57AD0000, 0, 8'h00, "R3 STATUS: silenced");
+        emu_end;
+
+        // ---- EMU-R4: flash flood ----
+        emu_begin("R4 flash flood: siren on a rapid rise, before Alert");
+        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R4 3.40 m");
+        emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "R4 +0.80 m: rapid rise, siren");
+        emu_cmd(8'h20, 8'd45,  0, 1, 32'hA5, 1, 8'h00, "R4 +0.05 m: siren off");
+        emu_end;
+
+        // ---- EMU-R5: corrupted command ----
+        emu_begin("R5 corrupted command rejected, good one accepted");
+        emu_cmd(8'h20, 8'd28,  1, 1, 32'h5A, 1, 8'h00, "R5 bad CRC rejected");
+        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R5 good READING");
+        emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0100, 0, 8'h00, "R5 STATUS: 1 CRC reject");
+        emu_end;
+
+        // ---- EMU-R6: ECC single-bit repair ----
+        emu_begin("R6 ECC: single bit flip corrected");
+        emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 11");
+        emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 12");
+        emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 13");
+        emu_cmd(8'h31, 8'h06,  0, 1, 32'hA5, 0, 8'h00, "R6 FLIP_TEST entry 6, 1 bit");
+        emu_cmd(8'h30, 8'd1,   0, 4, 32'h000B0C0D, 0, 8'h00, "R6 FETCH_LOG 1: corrected");
+        emu_end;
+
+        // ---- EMU-R7: ECC double-bit detection ----
+        emu_begin("R7 ECC: double bit flip detected (0xFF)");
+        emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 11");
+        emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 12");
+        emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 13");
+        emu_cmd(8'h31, 8'h0E,  0, 1, 32'hA5, 0, 8'h00, "R7 FLIP_TEST entry 6, 2 bits");
+        emu_cmd(8'h30, 8'd1,   0, 4, 32'h000BFF0D, 0, 8'h00, "R7 FETCH_LOG 1: flagged FF");
+        emu_end;
+
+        // ---- EMU-R8: remote threshold update ----
+        emu_begin("R8 remote threshold update from HQ");
+        emu_cmd(8'h40, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x03");
+        emu_cmd(8'h41, 8'h20,  0, 1, 32'hA5, 0, 8'h00, "R8 SET_ALERT 8.00 m");
+        emu_cmd(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "R8 8.00 m now Alert");
+        emu_cmd(8'h40, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x04");
+        emu_cmd(8'h41, 8'h4C,  0, 1, 32'h3C, 0, 8'h00, "R8 Alert 11.00 m > Warning rejected");
+        emu_end;
+
         // ==== end of scenarios ====
         $display("tb_soc_flood: %0d checks, %0d failures", checks, errors);
         if (errors == 0) $display("tb_soc_flood PASSED");

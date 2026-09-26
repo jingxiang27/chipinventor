@@ -97,12 +97,12 @@ main_loop:
     jal  ra, rx_byte_timeout         # DATA
     beqz a1, main_loop
     mv   s3, a0
-    jal  ra, rx_byte_timeout         # CRC_HI
+    jal  ra, rx_byte_timeout         # CRC_LO (./emu sends LSB first)
     beqz a1, main_loop
     mv   s4, a0
-    jal  ra, rx_byte_timeout         # CRC_LO
+    jal  ra, rx_byte_timeout         # CRC_HI
     beqz a1, main_loop
-    slli s4, s4, 8
+    slli a0, a0, 8
     or   s4, s4, a0
 
     /* CCSDS CRC-16 over [CMD, DATA] with the Xicrc instruction */

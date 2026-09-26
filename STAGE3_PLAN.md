@@ -403,6 +403,23 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   (canvas wiring, pins_io connected, UART TRANSMIT-only, blocks = repo RTL). `hdl_stage3.v` is now that design
   (echo ROM). Regenerate with `python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor`.
 
+### 2026-09-26 — organizer's Stage 3 repo integrated (`CCX_Malaysia_Edition_Stage_3/`)
+
+- **Official test firmware** now used verbatim (`firmware/organizer_main.s` = their `main.s`; our video
+  reconstruction differed in 3 instructions). `make check` also compares `IMEM_TESTFW` with their
+  `firmware.txt` → IDENTICAL. Their Makefile + our toolchain reproduces their `firmware.txt` exactly,
+  and builds the flood firmware bit-identical to `IMEM_FLOOD` (406 words).
+  (Their Makefile needs the toolchain on PATH: `export PATH=$HOME/opt/riscv/bin:$PATH`.)
+- All generated ROMs use **their `case`-statement IMEM template** (`r_Instruction`, `default 0`).
+- **`tb_official_testfw`**: their README's testbench requirements line by line (0xA on P3–P0 from reset,
+  0x30 echo, timeouts, their `[PASS]` lines; waveform: clk, rst, P3–P0, P7–P4, RX, TX).
+- **`./emu` facts** (their `emu.c`): LSB-first multi-byte values; each run resets the FPGA; ≤ 8 reply bytes
+  per run. → Flood protocol changed to `[CMD][DATA][CRC_LO][CRC_HI]` so `-t4 0x{CRC16}{DATA}{CMD}`.
+  → Emulator deliverable = **8 self-contained runs** R1–R8, each verified and printed as a full
+  `./emu` line by `tb_soc_flood` / `tb_platform_flood` (`grep -A1 "EMU RUN" sim/build/tb_soc_flood/run.log`).
+- ChipInventor: pasting a full `hdl.v` works (user verified with `hdl_flood.v`). ⬜ Update the canvas
+  (IMEM block → `IMEM_FLOOD`, UART parameter 0), export, send `hdl_stage3.v` for the staleness check.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**

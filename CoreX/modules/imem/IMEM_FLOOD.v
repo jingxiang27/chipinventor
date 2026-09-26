@@ -36,12 +36,12 @@ module IMEM (
             32'h0040005C: r_Instruction = 32'h38C000EF;   // jal  ra, rx_byte_timeout         # DATA
             32'h00400060: r_Instruction = 32'hFE058AE3;   // beqz a1, main_loop
             32'h00400064: r_Instruction = 32'h00050993;   // mv   s3, a0
-            32'h00400068: r_Instruction = 32'h380000EF;   // jal  ra, rx_byte_timeout         # CRC_HI
+            32'h00400068: r_Instruction = 32'h380000EF;   // jal  ra, rx_byte_timeout         # CRC_LO (./emu sends LSB first)
             32'h0040006C: r_Instruction = 32'hFE0584E3;   // beqz a1, main_loop
             32'h00400070: r_Instruction = 32'h00050A13;   // mv   s4, a0
-            32'h00400074: r_Instruction = 32'h374000EF;   // jal  ra, rx_byte_timeout         # CRC_LO
+            32'h00400074: r_Instruction = 32'h374000EF;   // jal  ra, rx_byte_timeout         # CRC_HI
             32'h00400078: r_Instruction = 32'hFC058EE3;   // beqz a1, main_loop
-            32'h0040007C: r_Instruction = 32'h008A1A13;   // slli s4, s4, 8
+            32'h0040007C: r_Instruction = 32'h00851513;   // slli a0, a0, 8
             32'h00400080: r_Instruction = 32'h00AA6A33;   // or   s4, s4, a0
             32'h00400084: r_Instruction = 32'h000102B7;   // li   t0, 0xFFFF
             32'h00400088: r_Instruction = 32'hFFF28293;   //   (cont. of: li   t0, 0xFFFF)

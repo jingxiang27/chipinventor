@@ -37,6 +37,10 @@ What each part of the chip does:
 - Must be drivable by the organizer's `./emu` (only for top-10 teams, later) — hence:
   every command is **one `-t4` step**, every reply is `-r1`, `-r2` or `-r4`, outputs checked with `-o`,
   steps run one at a time, replies are deterministic.
+- `./emu` facts (organizer's `RVBL-Emulator`, 2026-09-26): multi-byte values go on the wire
+  **least-significant byte first**, and the first reply byte is the least significant of `-r`;
+  **every `./emu` run resets the FPGA** and can return **at most 8 bytes** in total. So each
+  demonstration is one self-contained run (§10.1).
 - Deliverables: assembly source + binary, a **self-checking testbench**, and the `./emu` command lines
   (printed by the testbench for every verified step).
 - F6 (rapid-rise) is a **stretch** item: specified here in full, built only if time allows. Everything
@@ -78,8 +82,11 @@ UART: 8-N-1, 115200 baud; a byte is sent by writing TXDATA then setting CONTROL.
 Every command is exactly **4 bytes**, sent in this order on the wire:
 
 ```
-[ CMD ][ DATA ][ CRC_HI ][ CRC_LO ]
+[ CMD ][ DATA ][ CRC_LO ][ CRC_HI ]
 ```
+
+Because `./emu` sends LSB first, a command reads naturally as **`-t4 0x{CRC16}{DATA}{CMD}`**
+(e.g. the 3.40 m reading `20 1C` with CRC `0xC854` is `-t4 0xC8541C20`).
 
 - `CRC = CRC-16-CCITT` (poly 0x1021, init 0xFFFF, no reflection, no final XOR — the CCSDS TC
   frame-check variant) over the two bytes `[CMD, DATA]`, computed on the chip with `CRCB`.
@@ -212,8 +219,8 @@ Built with the RISC-V GNU toolchain (`-march=rv32i_zmmul -mabi=ilp32`, `CRCB` vi
 ## 10. Verification plan
 
 **`tb_soc_flood.v`** — self-checking, chip pins only (runs on the local top and the canvas export),
-drives the chip exactly as `./emu` would and **prints the equivalent `./emu` line for each verified
-step**. All packet bytes below are real CRC values.
+drives the chip exactly as `./emu` would. All packet bytes below are real CRC values, listed in the
+order CMD, DATA, CRC high, CRC low (on the wire the two CRC bytes are swapped, §5).
 
 | # | Scenario | Packets (hex, wire order) | Expected |
 |---|---|---|---|
@@ -231,15 +238,20 @@ step**. All packet bytes below are real CRC values.
 | S12 | Rapid rise (F6) | `44 0A 7D 4D`, then 3.40 m → 4.20 m (`20 2C FE 07`, +0.80 m) | `-o 0x80` while class Normal; slow +0.20 m steps → no siren |
 | S13 | Timeout resync | 2 bytes, pause > timeout, then `20 1C C8 54` | no stray reply; then `A5` |
 
-Plus **`tb_platform_flood.v`** for the ChipInventor platform (unpatched canvas design: GPIO forced one
+### 10.1 Emulator runs (the `./emu` deliverable)
+
+Each run starts from reset and returns ≤ 8 bytes; the testbench verifies it and prints the complete
+command line (`EMU RUN …`). R1 normal river + STATUS · R2 Normal → Alert → Warning ·
+R3 Danger → siren → acknowledge (`-i 0x01`/`-i 0x00`) · R4 flash flood · R5 corrupted command ·
+R6 ECC single-bit repair (8 bytes) · R7 ECC double-bit detection (8 bytes) · R8 remote threshold update.
+
+Plus **`tb_platform_flood.v`** (the 8 runs, for the ChipInventor platform) for the ChipInventor platform (unpatched canvas design: GPIO forced one
 step inside the pads, like `tb_platform_testfw.v`), and mutation checks on the firmware (e.g. skip the
 CRC check, `>` instead of `≥`, no scrubbing) to prove the testbench catches them.
 
 ## 11. Open questions (for the organizer; do not block the build)
 
-1. `./emu -t4 / -r4`: which byte of the 32-bit argument goes on the wire first? The spec fixes the
-   **wire order**; the printed `./emu` lines assume the first byte is the most significant and will be
-   flipped if needed.
+1. ~~`./emu` byte order~~ — answered by the organizer's emulator source: LSB first (§2, §5).
 2. In what form should the `./emu` command lines be submitted (report vs separate file)?
 3. When the official test firmware and Makefile are released, re-run everything with them.
 
