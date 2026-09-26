@@ -7,6 +7,15 @@
 // [CMD][DATA][CRC_LO][CRC_HI]: ./emu sends LSB first, so -t4 0x{CRC16}{DATA}{CMD}.
 module testbench();
 
+    // ---- Which emulator runs to execute (1..8) --------------------------
+    // The ChipInventor platform stops long simulations (a full 1..8 run is
+    // 15.4 ms of simulated time; the platform stopped after ~3 ms). Run the
+    // demos in short batches by editing these two lines, e.g. 1/2, 3/4, 5/5,
+    // 6/6, 7/7, 8/8. Simulated time per run: R1 1.2, R2 1.9, R3 1.9, R4 1.4,
+    // R5 1.6, R6 2.6, R7 2.6, R8 2.3 ms.
+    localparam integer FIRST_RUN = 1;
+    localparam integer LAST_RUN  = 8;
+
     localparam integer CLK_NS  = 40;                       // 25 MHz
     localparam integer DIVISOR = 25_000_000 / 115_200;     // 217
     localparam real    BIT_NS  = DIVISOR * CLK_NS;         // 8680 ns
@@ -218,73 +227,89 @@ module testbench();
         $dumpvars(0, testbench.rx, testbench.tx, testbench.pins_io, testbench.button);
         check(crc16(8'h20, 8'h1C) === 16'hC854, "reference CRC model (spec table)", crc16(8'h20, 8'h1C), 16'hC854);
 
-        // ---- EMU-R1: normal river + telemetry ----
-        emu_begin("R1 normal river (3.40 m) + STATUS telemetry");
-        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R1 READING 3.40 m");
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0000, 0, 8'h00, "R1 STATUS");
-        emu_end;
+        if (FIRST_RUN <= 1 && 1 <= LAST_RUN) begin
+            // ---- EMU-R1: normal river + telemetry ----
+            emu_begin("R1 normal river (3.40 m) + STATUS telemetry");
+            emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R1 READING 3.40 m");
+            emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0000, 0, 8'h00, "R1 STATUS");
+            emu_end;
+        end
 
-        // ---- EMU-R2: rising river, official JPS levels ----
-        emu_begin("R2 rising river: Normal -> Alert -> Warning");
-        emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R2 SET_RISE 0");
-        emu_cmd(8'h20, 8'd139, 0, 1, 32'hA5, 1, 8'h00, "R2 8.95 m Normal");
-        emu_cmd(8'h20, 8'd140, 0, 1, 32'hA5, 1, 8'h10, "R2 9.00 m Alert");
-        emu_cmd(8'h20, 8'd157, 0, 1, 32'hA5, 1, 8'h20, "R2 9.85 m Warning");
-        emu_end;
+        if (FIRST_RUN <= 2 && 2 <= LAST_RUN) begin
+            // ---- EMU-R2: rising river, official JPS levels ----
+            emu_begin("R2 rising river: Normal -> Alert -> Warning");
+            emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R2 SET_RISE 0");
+            emu_cmd(8'h20, 8'd139, 0, 1, 32'hA5, 1, 8'h00, "R2 8.95 m Normal");
+            emu_cmd(8'h20, 8'd140, 0, 1, 32'hA5, 1, 8'h10, "R2 9.00 m Alert");
+            emu_cmd(8'h20, 8'd157, 0, 1, 32'hA5, 1, 8'h20, "R2 9.85 m Warning");
+            emu_end;
+        end
 
-        // ---- EMU-R3: Danger, siren, acknowledge ----
-        emu_begin("R3 Danger -> siren -> acknowledge (P0)");
-        emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R3 SET_RISE 0");
-        emu_cmd(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "R3 10.65 m Danger + siren");
-        emu_in(4'h1);
-        emu_out(8'h40, "R3 acknowledged: siren off, Danger LED on");
-        emu_in(4'h0);
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h57AD0000, 0, 8'h00, "R3 STATUS: silenced");
-        emu_end;
+        if (FIRST_RUN <= 3 && 3 <= LAST_RUN) begin
+            // ---- EMU-R3: Danger, siren, acknowledge ----
+            emu_begin("R3 Danger -> siren -> acknowledge (P0)");
+            emu_cmd(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "R3 SET_RISE 0");
+            emu_cmd(8'h20, 8'd173, 0, 1, 32'hA5, 1, 8'hC0, "R3 10.65 m Danger + siren");
+            emu_in(4'h1);
+            emu_out(8'h40, "R3 acknowledged: siren off, Danger LED on");
+            emu_in(4'h0);
+            emu_cmd(8'h50, 8'h00,  0, 4, 32'h57AD0000, 0, 8'h00, "R3 STATUS: silenced");
+            emu_end;
+        end
 
-        // ---- EMU-R4: flash flood ----
-        emu_begin("R4 flash flood: siren on a rapid rise, before Alert");
-        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R4 3.40 m");
-        emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "R4 +0.80 m: rapid rise, siren");
-        emu_cmd(8'h20, 8'd45,  0, 1, 32'hA5, 1, 8'h00, "R4 +0.05 m: siren off");
-        emu_end;
+        if (FIRST_RUN <= 4 && 4 <= LAST_RUN) begin
+            // ---- EMU-R4: flash flood ----
+            emu_begin("R4 flash flood: siren on a rapid rise, before Alert");
+            emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R4 3.40 m");
+            emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "R4 +0.80 m: rapid rise, siren");
+            emu_cmd(8'h20, 8'd45,  0, 1, 32'hA5, 1, 8'h00, "R4 +0.05 m: siren off");
+            emu_end;
+        end
 
-        // ---- EMU-R5: corrupted command ----
-        emu_begin("R5 corrupted command rejected, good one accepted");
-        emu_cmd(8'h20, 8'd28,  1, 1, 32'h5A, 1, 8'h00, "R5 bad CRC rejected");
-        emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R5 good READING");
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0100, 0, 8'h00, "R5 STATUS: 1 CRC reject");
-        emu_end;
+        if (FIRST_RUN <= 5 && 5 <= LAST_RUN) begin
+            // ---- EMU-R5: corrupted command ----
+            emu_begin("R5 corrupted command rejected, good one accepted");
+            emu_cmd(8'h20, 8'd28,  1, 1, 32'h5A, 1, 8'h00, "R5 bad CRC rejected");
+            emu_cmd(8'h20, 8'd28,  0, 1, 32'hA5, 1, 8'h00, "R5 good READING");
+            emu_cmd(8'h50, 8'h00,  0, 4, 32'h401C0100, 0, 8'h00, "R5 STATUS: 1 CRC reject");
+            emu_end;
+        end
 
-        // ---- EMU-R6: ECC single-bit repair ----
-        emu_begin("R6 ECC: single bit flip corrected");
-        emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 11");
-        emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 12");
-        emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 13");
-        emu_cmd(8'h31, 8'h06,  0, 1, 32'hA5, 0, 8'h00, "R6 FLIP_TEST entry 6, 1 bit");
-        emu_cmd(8'h30, 8'd1,   0, 4, 32'h000B0C0D, 0, 8'h00, "R6 FETCH_LOG 1: corrected");
-        emu_end;
+        if (FIRST_RUN <= 6 && 6 <= LAST_RUN) begin
+            // ---- EMU-R6: ECC single-bit repair ----
+            emu_begin("R6 ECC: single bit flip corrected");
+            emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 11");
+            emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 12");
+            emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R6 reading 13");
+            emu_cmd(8'h31, 8'h06,  0, 1, 32'hA5, 0, 8'h00, "R6 FLIP_TEST entry 6, 1 bit");
+            emu_cmd(8'h30, 8'd1,   0, 4, 32'h000B0C0D, 0, 8'h00, "R6 FETCH_LOG 1: corrected");
+            emu_end;
+        end
 
-        // ---- EMU-R7: ECC double-bit detection ----
-        emu_begin("R7 ECC: double bit flip detected (0xFF)");
-        emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 11");
-        emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 12");
-        emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 13");
-        emu_cmd(8'h31, 8'h0E,  0, 1, 32'hA5, 0, 8'h00, "R7 FLIP_TEST entry 6, 2 bits");
-        emu_cmd(8'h30, 8'd1,   0, 4, 32'h000BFF0D, 0, 8'h00, "R7 FETCH_LOG 1: flagged FF");
-        emu_end;
+        if (FIRST_RUN <= 7 && 7 <= LAST_RUN) begin
+            // ---- EMU-R7: ECC double-bit detection ----
+            emu_begin("R7 ECC: double bit flip detected (0xFF)");
+            emu_cmd(8'h20, 8'd11,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 11");
+            emu_cmd(8'h20, 8'd12,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 12");
+            emu_cmd(8'h20, 8'd13,  0, 1, 32'hA5, 0, 8'h00, "R7 reading 13");
+            emu_cmd(8'h31, 8'h0E,  0, 1, 32'hA5, 0, 8'h00, "R7 FLIP_TEST entry 6, 2 bits");
+            emu_cmd(8'h30, 8'd1,   0, 4, 32'h000BFF0D, 0, 8'h00, "R7 FETCH_LOG 1: flagged FF");
+            emu_end;
+        end
 
-        // ---- EMU-R8: remote threshold update ----
-        emu_begin("R8 remote threshold update from HQ");
-        emu_cmd(8'h40, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x03");
-        emu_cmd(8'h41, 8'h20,  0, 1, 32'hA5, 0, 8'h00, "R8 SET_ALERT 8.00 m");
-        emu_cmd(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "R8 8.00 m now Alert");
-        emu_cmd(8'h40, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x04");
-        emu_cmd(8'h41, 8'h4C,  0, 1, 32'h3C, 0, 8'h00, "R8 Alert 11.00 m > Warning rejected");
-        emu_end;
+        if (FIRST_RUN <= 8 && 8 <= LAST_RUN) begin
+            // ---- EMU-R8: remote threshold update ----
+            emu_begin("R8 remote threshold update from HQ");
+            emu_cmd(8'h40, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x03");
+            emu_cmd(8'h41, 8'h20,  0, 1, 32'hA5, 0, 8'h00, "R8 SET_ALERT 8.00 m");
+            emu_cmd(8'h20, 8'd120, 0, 1, 32'hA5, 1, 8'h10, "R8 8.00 m now Alert");
+            emu_cmd(8'h40, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "R8 STAGE_HIGH 0x04");
+            emu_cmd(8'h41, 8'h4C,  0, 1, 32'h3C, 0, 8'h00, "R8 Alert 11.00 m > Warning rejected");
+            emu_end;
+        end
 
         // ==== end of scenarios ====
-        $display("tb_platform_flood: %0d checks, %0d failures", checks, errors);
+        $display("tb_platform_flood: runs R%0d..R%0d, %0d checks, %0d failures", FIRST_RUN, LAST_RUN, checks, errors);
         if (errors == 0) $display("tb_platform_flood PASSED");
         else             $display("tb_platform_flood FAILED");
         $finish;

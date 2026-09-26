@@ -420,6 +420,13 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
 - ChipInventor: pasting a full `hdl.v` works (user verified with `hdl_flood.v`). ⬜ Update the canvas
   (IMEM block → `IMEM_FLOOD`, UART parameter 0), export, send `hdl_stage3.v` for the staleness check.
 
+### 2026-09-26 — ChipInventor simulation-length limit
+
+- Pasting `hdl_flood.v` + `tb_platform_flood.v` (all 8 runs, 15.4 ms simulated, ~6 s locally) on the platform
+  stopped after R2 (3.05 ms) with no summary line: the platform cuts long simulations.
+- `tb_platform_flood.v` now has `FIRST_RUN`/`LAST_RUN` (default 1..8). Batches ≤ 3.05 ms: 1–2, 3, 4–5, 6, 7, 8
+  (table in `CoreX/chipinventor/README.md`). Keep every platform testbench ≲ 3 ms of simulated time.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**

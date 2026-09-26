@@ -14,3 +14,19 @@ Paste the file as the design's hdl.v, then paste the matching testbench.
 | `hdl_flood.v` | **KelantanFloodLink flood terminal** | `testbench/platform/tb_platform_flood.v` (8 verified `./emu` runs) | `tb_platform_flood PASSED` |
 
 Regenerate after any RTL or ROM change: `cd CoreX && python3 sim/make_paste_hdl.py ../hdl_stage3.v chipinventor`.
+
+## Flood terminal on the platform: run the 8 demos in batches
+
+The platform stops long simulations (all 8 runs = 15.4 ms simulated; a run stopped
+after ~3 ms). Edit the two lines at the top of `tb_platform_flood.v` and run once per batch:
+
+| Batch | `FIRST_RUN` / `LAST_RUN` | Simulated time |
+|---|---|---|
+| 1 | 1 / 2 | 3.05 ms (proven on the platform) |
+| 2 | 3 / 3 | 1.9 ms |
+| 3 | 4 / 5 | 3.05 ms |
+| 4 | 6 / 6 | 2.6 ms |
+| 5 | 7 / 7 | 2.6 ms |
+| 6 | 8 / 8 | 2.3 ms |
+
+Each batch ends with `tb_platform_flood: runs Rx..Ry, N checks, 0 failures` and `tb_platform_flood PASSED`.
