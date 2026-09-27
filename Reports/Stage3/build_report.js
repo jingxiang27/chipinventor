@@ -1,6 +1,6 @@
 // Builds the Stage 3 report (greyscale) as .docx; convert to PDF with LibreOffice.
 //   node build_report.js && soffice --headless --convert-to pdf Stage3_Report.docx
-// Fill the PLACEHOLDER values below, and replace figures/ci_block_diagram_PLACEHOLDER.png.
+// Fill in VIDEO and GITHUB below. The canvas screenshot is figures/canvas.png (overwrite it to update).
 const fs = require('fs');
 const path = require('path');
 const {
@@ -10,11 +10,11 @@ const {
 } = require('docx');
 
 // ------------------------------------------------------------ placeholders
-const TEAM   = '[PLACEHOLDER: Equipe no. / team name]';
-const AUTHOR = '[PLACEHOLDER: participant name]';
-const VIDEO  = '[PLACEHOLDER: YouTube link]';
-const GITHUB = '[PLACEHOLDER: GitHub link]';
-const CI_DIAGRAM = 'ci_block_diagram_PLACEHOLDER.png';
+const TEAM   = 'Team CoreX';
+const AUTHOR = 'Law Hui Tan, Chia Jing Xiang, Ooi Chin Ming, Lee Wen Yi, Leow Jia Jun';
+const VIDEO  = '[YouTube link]';
+const GITHUB = '[GitHub link]';
+const CI_DIAGRAM = 'canvas.png';
 
 // ------------------------------------------------------------ greyscale palette
 const INK = '000000', CHAR = '262626', SLATE = '595959', MID = '808080',
@@ -154,7 +154,9 @@ add(
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 40 },
     children: [new TextRun({ text: 'A flood-telemetry terminal on the RVBL-2 RISC-V SoC with GPIO and UART', font: FONT, size: 24, color: CHAR })] }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 },
-    children: runs(`ChampionCHIP eXperience Malaysia, Phase 3: Design Submission Report  |  ${TEAM}  |  ${AUTHOR}`, { size: SMALL, color: SLATE }) }),
+    children: runs(`ChampionCHIP eXperience Malaysia, Phase 3: Design Submission Report  |  **${TEAM}**`, { size: SMALL, color: SLATE }) }),
+  new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 20 },
+    children: runs(AUTHOR, { size: SMALL, color: SLATE }) }),
   new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 100 },
     border: { bottom: { style: BorderStyle.SINGLE, size: 8, color: MID, space: 4 } },
     children: runs(`Video: ${VIDEO}   |   Source, firmware and testbenches: ${GITHUB}`, { size: SMALL, color: CHAR }) }),
@@ -195,8 +197,8 @@ add(table([
   ['GPIO_PADS', 'none (top level)', 'none', 'One enable per pin: `pins_io[i] = oe[i] ? out[i] : 1\'bz`. The built-in Inout Pin block treats an 8-bit enable as one condition and would drive every input pin to 0.'],
   ['UART', '0xF100_0000', 'TXDATA (0x0), RXDATA (0x4), CONTROL (0x8): TRANSMIT bit 0, RXDONE bit 1, TXDONE bit 2', '8-N-1, divisor 25 MHz / 115200 = 217 (0.01 % baud error). Only TRANSMIT starts a frame (writing TXDATA only loads it); TRANSMIT self-clears. TXDONE reads 1 when idle. RX: synchronized, start bit re-checked at half a bit, each bit sampled once at its centre (no oversampling), frame dropped if the stop bit is low. RXDONE is cleared by writing 0; a byte arriving in the same cycle wins.'],
 ], [0.11, 0.13, 0.25, 0.51], 'Peripheral integration, from the Block Guide Stage 3 register maps.'));
-add(P('**Block diagram generated in ChipInventor (mandatory).** Figure 3 is the final design as entered on the canvas: 16 blocks in all: the core, IMEM_FLOOD, DMEM, GPIO, GPIO_PADS and UART, with coloured wires per bus. The same design is exported as `hdl.v` and is the file every testbench in §3 and §6 runs on.'));
-add(figure(CI_DIAGRAM, 0.98, '[PLACEHOLDER] ChipInventor block diagram of the integrated SoC (IMEM_FLOOD ROM), coloured wires.'));
+add(P('**Block diagram generated in ChipInventor (mandatory).** Figure 3 is the final design as entered on the canvas: 16 blocks in all: the core, IMEM_FLOOD, DMEM, GPIO, GPIO_PADS and UART, with coloured wires per bus. The canvas is exported as `hdl.v`; the files the platform testbenches in §3 and §6 ran on are generated from that export by `make_paste_hdl.py` (the dropped `pins_io` connection restored, UART parameter checked, every block identical to the repository RTL).'));
+add(figure(CI_DIAGRAM, 1.0, 'Block diagram generated in ChipInventor: the integrated SoC with the IMEM_FLOOD ROM, one colour per bus.'));
 
 // ---------------- 3
 add(H1('3  Official Firmware Testbench'));

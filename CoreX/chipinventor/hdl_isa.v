@@ -52,8 +52,8 @@ endmodule
 `timescale 1ns / 1ps
 
 module CRC16_Unit (
-    input  wire [31:0] i_rs1,     // Running CRC state
-    input  wire [31:0] i_rs2,     // Data payload
+    input  wire [31:0] i_rs1,     // Data payload
+    input  wire [31:0] i_rs2,     // Running CRC state
     input  wire [3:0]  i_CRC_Op,  // Operation selector from Control Unit
     output reg  [31:0] o_Result
 );
@@ -62,7 +62,7 @@ module CRC16_Unit (
     integer i;
 
     always @(*) begin
-        // Start with the current CRC state from rs1
+        // Start with the current CRC state from rs2
         temp_crc = i_rs2[15:0]; 
         
        case (i_CRC_Op)
