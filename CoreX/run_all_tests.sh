@@ -168,6 +168,14 @@ if [ -n "${STALE:-}" ]; then
   echo "  (and if hdl_stage3.v is listed: cp chipinventor/hdl_${CANVAS_ROM}.v ../hdl_stage3.v)"
   exit 1
 fi
+# The submitted ./emu lines must be exactly the ones tb_soc_flood verified.
+EMU_RUNS=firmware/release/flood_terminal/emu_runs.txt
+if [ -f "$BUILD/tb_soc_flood/run.log" ] && ! cmp -s \
+     <(grep -h '^  \./emu' "$BUILD/tb_soc_flood/run.log" | sed 's/^ *//') \
+     <(grep -h '^\./emu' "$EMU_RUNS"); then
+  echo "STALE $EMU_RUNS: its ./emu lines differ from those tb_soc_flood verified"
+  exit 1
+fi
 if [ $((pass + fail)) -eq 0 ]; then
   echo "No tests matched -- refusing to report success."
   exit 1
