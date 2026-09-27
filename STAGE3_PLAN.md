@@ -2,6 +2,26 @@
 
 Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
 
+## ▶ Status 2026-09-27 (read this first)
+
+**Engineering is done for both candidate applications; what remains is the vote, evidence, report,
+video and submission.** The remaining work is planned in
+**`docs/superpowers/plans/2026-09-27-stage3-finish.md`**. Deadline **Wed 30 Sep 2026, 23:59 MYT**.
+
+| Area | State |
+|---|---|
+| GPIO + UART + GPIO_PADS on the canvas | ✅ exported (`hdl_stage3.v` = IMEM_FLOOD canvas); UART param 0 set on the canvas |
+| Official test firmware | ✅ ROM identical to organizer `firmware.txt`; platform log + waveform in the report |
+| App 1 **KelantanFloodLink** (flood) | ✅ 289 checks, 9/9 mutants, 8 ./emu runs, platform 6 batches passed (screenshots) |
+| App 2 **RackSentinel** (data centre) | ✅ `CoreX/apps/rack_sentinel/`: 380 checks, 15/15 mutants, 8 ./emu runs; platform not yet run |
+| Regression | ✅ `./run_all_tests.sh` 63/63 |
+| ./emu | ✅ `sim/emu_sim.py` replays lines with emu.c semantics; inter-byte timeout 1.0 s @ 250 MHz (both apps) |
+| Report | ✅ flood draft `Reports/Stage3/` 7/7 pages; ⬜ links; ⬜ rack version only if it wins |
+| Video | ✅ flood script `Reports/Stage3/video_script.md`; ⬜ teammates record after the vote |
+| Canvas IMEM_FLOOD | ⬜ one word stale: `32'h004003E8` must be `32'h00BEC337` (timeout fix) |
+| Repo | ⬜ delete `_to_review/`, root README, merge `stage3` → `main`, give evaluators access (repo is PRIVATE) |
+| Team vote flood vs rack | ⬜ by idea, using `CoreX/apps/rack_sentinel/IDEA.md`, before the video |
+
 ## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
 
 - **New deadline: Wednesday 30 Sep 2026, midnight Malaysia time** (was 5 Oct). Top-10 teams announced ~1 Oct.
@@ -272,7 +292,7 @@ their own old decoder copy; they only change at canvas re-export.
   **Upload `sim/build/upload/GPIO_PADS_CANVAS_standalone.v`** (GPIO_PADS + wrapper concatenated by
   the runner — ChipInventor compiles one file per block). GPIO's own per-block canvas test needs no
   Inout Pin: use plain Input/Output pins for `i_Pins_In` / `o_Pins_Out` / `o_Pins_Oe`.
-- ⬜ Ask the organizer how `pins_io[7:0]` is meant to be built on the canvas (the built-in Inout Pin
+- ⏳ (asked 2026-09-27, no answer yet; the `.pins_io` line is added by hand / by `patch_hdl_pins.py`) Ask the organizer how `pins_io[7:0]` is meant to be built on the canvas (the built-in Inout Pin
   is not per-bit, and custom `inout` ports aren't wired). Until then, the patch is the plan.
 
 ### 2026-09-22 — step 6: SoC integration, guide firmware running (40/40 green)
@@ -328,7 +348,7 @@ so they run unchanged on a canvas export:
 - With pins patched and named per spec, **all system tests pass on the canvas wiring**: echo 24/24
   (`20 → 20`), Stage 2 ISA 47/47, Stage 2 firmware 10/10, GPIO verbatim, GPIO follow. Without the pin
   patch, GPIO follow fails — the patch is necessary and the test notices.
-- ⬜ **Export still to fix on the canvas:** Inout Pin labelled `pins_io` exports 1-bit `inout pins_io`
+- ✅ (fixed in later exports) **Export still to fix on the canvas:** Inout Pin labelled `pins_io` exports 1-bit `inout pins_io`
   (label it `pins_io[7:0]`); UART pins are `i_Rx`/`o_Tx`, spec says **`rx_i`/`tx_o`**.
 - **`CoreX/sim/canvas_variants.py`** + runner: if `../hdl_stage3.v` exists, the runner patches it and
   builds one copy per ROM (wiring untouched), then runs `tb_canvas_{isa,firmware,echo,gpio,gpio_follow}`.
@@ -372,7 +392,7 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   P3–P0 → P7–P4 + echo; replace with the official files when released).
 - New system tests: `tb_soc_echo_guide`, `tb_soc_org_gpio` (all 16 nibbles), `tb_soc_testfw` (emu-style steps,
   incl. "outputs hold until a byte is echoed"), platform `tb_platform_testfw` (canvas IMEM_TESTFW).
-- ⬜ **Canvas (user):** set the UART block parameter `TX_ON_TXDATA_WRITE` to **0** (the export has
+- ✅ (2026-09-27) **Canvas (user):** set the UART block parameter `TX_ON_TXDATA_WRITE` to **0** (the export has
   `#(.TX_ON_TXDATA_WRITE(1))`), re-upload `IMEM_ECHO.v` (new ROM), re-export `hdl_stage3.v`.
   Until then `tb_canvas_echo_guide` is red on purpose (the export echoes 3 frames; must be 0).
 - Toolchain: riscv-collab 2026.08.27 `riscv64-elf-ubuntu-24.04-gcc` in `~/opt/riscv`
@@ -387,7 +407,7 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   Sg. Kelantan di Air Mulih (official JPS thresholds Alert 9.00 / Warning 9.82 / Danger 10.65 m), UART =
   satellite link, CCSDS CRC16 on every command, ECC-protected store-and-forward log, local siren logic.
 - **Spec: `docs/superpowers/specs/2026-09-25-flood-terminal-design.md`** — commands, bytes, pins,
-  behaviour, and the test scenarios with real CRC values. ⬜ user review → implementation plan → build.
+  behaviour, and the test scenarios with real CRC values. ✅ reviewed, planned and built (next entry).
 
 ### 2026-09-25 — flood terminal application built (plan docs/superpowers/plans/2026-09-25-flood-terminal.md)
 
@@ -417,7 +437,7 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   per run. → Flood protocol changed to `[CMD][DATA][CRC_LO][CRC_HI]` so `-t4 0x{CRC16}{DATA}{CMD}`.
   → Emulator deliverable = **8 self-contained runs** R1–R8, each verified and printed as a full
   `./emu` line by `tb_soc_flood` / `tb_platform_flood` (`grep -A1 "EMU RUN" sim/build/tb_soc_flood/run.log`).
-- ChipInventor: pasting a full `hdl.v` works (user verified with `hdl_flood.v`). ⬜ Update the canvas
+- ChipInventor: pasting a full `hdl.v` works (user verified with `hdl_flood.v`). ✅ (2026-09-27) Update the canvas
   (IMEM block → `IMEM_FLOOD`, UART parameter 0), export, send `hdl_stage3.v` for the staleness check.
 
 ### 2026-09-26 — ChipInventor simulation-length limit
@@ -444,6 +464,24 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
 - Also 2026-09-27: canvas export with `IMEM_FLOOD` taken as `hdl_stage3.v`; it still drops
   `GPIO_PADS.pins_io` (asked the organizer); CRC16 rs1/rs2 comments fixed.
 
+### 2026-09-27 — repo tidy, report draft, canvas export, RackSentinel
+
+- **Repo:** unreferenced Stage 2 artefacts moved to `_to_review/` (index in its README; user deletes);
+  organizer repo and the other team's report are gitignored; platform screenshots under
+  `CoreX/simulation_log/Stage_3/`; submission firmware in `CoreX/firmware/release/flood_terminal/`.
+- **Report:** `Reports/Stage3/` (docx-js `build_report.js` → `npm run build` → PDF), greyscale,
+  7/7 pages, compliance map, key facts, canvas screenshot + peripheral close-up. Links reserved.
+  Video script `Reports/Stage3/video_script.md` (7:30).
+- **Canvas export** of the IMEM_FLOOD design taken as `hdl_stage3.v`; it still drops
+  `GPIO_PADS.pins_io` (user adds `.pins_io (pins_io[7:0])` by hand on the platform; asked organizer).
+  CRC16 rs1/rs2 comments fixed in the repo.
+- **`CoreX/sim/emu_sim.py`**: replays `./emu` lines on the simulated chip (emu.c semantics);
+  `emu_runs.txt` per app; runner fails if they drift from what the testbench verified.
+- **RackSentinel** (team idea: data centre), fully isolated in `CoreX/apps/rack_sentinel/`: ASHRAE inlet
+  classes, latching EPO (Critical / runaway / leak on P1), V x I overload (`mul`), Wh = E/300 via `mulhu`
+  (reciprocal proved exact for all 2^32 inputs), same protocol/CRC/ECC. 380 checks, 15/15 mutants,
+  8 ./emu runs (one platform batch each, 1.2-2.6 ms). Vote sheet `IDEA.md`. Regression 63/63.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**
@@ -459,9 +497,8 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
 
 ## Open / deferred
 
-- ChipInventor FPGA flow specifics — deferred until Part 2. Need eventually: target FPGA part,
-  whether ChipInventor supplies the AXI master/shell and its address map, how the bitstream is
-  built and loaded, and how `./emu` reaches the device. Item 2 is the one that can invalidate
-  work — mitigated by keeping the register map in one parameterized block.
-- Whether Stage 3 requires a fresh OpenLane/GDSII run (Stage 2's functionality score included it).
-- Whether a report is required for Stage 3 at all.
+- ~~ChipInventor FPGA flow specifics~~ — answered 2026-09-24: AWS/FPGA only for the top 10, organizer
+  provides the wrapper; `./emu` behaviour read from `emu.c` (see 2026-09-27 timeout entry).
+- ~~Fresh OpenLane/GDSII run~~ — not required for Stage 3. ~~Report required?~~ — yes, PDF <= 7 pages
+  covering guide topics 1-5.
+- Open: the organizer's answer on building `pins_io[7:0]` on the canvas (workaround in place).
