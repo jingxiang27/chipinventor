@@ -1155,7 +1155,7 @@ endmodule
 
 
 
-//  ---------- INLCUDED BLOCK: IMEM_ECHO  ---------- 
+//  ---------- INLCUDED BLOCK: IMEM_FLOOD  ---------- 
 module IMEM_ECHO_GUIDE (
     input  wire [31:0] i_Address,
     input  wire        i_Oe,          // routed per 4.4; unused internally
@@ -1207,241 +1207,241 @@ module top (
 //Internal Wires
  wire [31:0] w_1;
  wire w_2;
- wire w_3;
- wire w_4;
- wire [1:0] w_5;
- wire [3:0] w_6;
+ wire [31:0] w_3;
+ wire [31:0] w_4;
+ wire w_5;
+ wire w_6;
  wire w_7;
- wire w_8;
+ wire [1:0] w_8;
  wire [3:0] w_9;
- wire [3:0] w_10;
- wire [2:0] w_11;
- wire w_12;
- wire w_14;
- wire w_16;
- wire w_18;
- wire [31:0] w_19;
- wire [31:0] w_20;
- wire [2:0] w_21;
+ wire w_10;
+ wire w_11;
+ wire [3:0] w_12;
+ wire [3:0] w_13;
+ wire [2:0] w_14;
+ wire w_15;
+ wire w_17;
+ wire w_19;
+ wire w_21;
  wire [31:0] w_22;
  wire [31:0] w_23;
+ wire [2:0] w_24;
  wire [31:0] w_25;
  wire [31:0] w_26;
- wire [31:0] w_27;
- wire [31:0] w_31;
+ wire [31:0] w_28;
+ wire [31:0] w_29;
+ wire [31:0] w_30;
  wire [31:0] w_34;
- wire [4:0] w_35;
- wire [4:0] w_36;
- wire [4:0] w_37;
- wire [31:0] w_38;
- wire [31:0] w_42;
- wire [31:0] w_44;
+ wire [31:0] w_37;
+ wire [4:0] w_38;
+ wire [4:0] w_39;
+ wire [4:0] w_40;
+ wire [31:0] w_41;
  wire [31:0] w_45;
- wire [31:0] w_46;
- wire [3:0] w_47;
+ wire [31:0] w_47;
  wire [31:0] w_48;
- wire [31:0] w_52;
- wire [31:0] w_54;
- wire w_55;
- wire w_56;
- wire [3:0] w_57;
- wire [31:0] w_58;
- wire [31:0] w_59;
- wire w_60;
- wire w_61;
- wire [7:0] w_62;
- wire [31:0] w_63;
- wire [7:0] w_64;
+ wire [31:0] w_49;
+ wire [3:0] w_50;
+ wire [31:0] w_51;
+ wire [31:0] w_55;
+ wire [31:0] w_57;
+ wire w_58;
+ wire w_59;
+ wire [3:0] w_60;
+ wire [31:0] w_61;
+ wire [31:0] w_62;
+ wire w_63;
+ wire w_64;
  wire [7:0] w_65;
  wire [31:0] w_66;
- wire [31:0] w_67;
- wire [31:0] w_68;
- wire w_69;
+ wire [7:0] w_67;
+ wire [7:0] w_68;
+ wire [31:0] w_69;
  wire [31:0] w_70;
  wire w_71;
  wire w_72;
 
 //Interface Assigns
-assign o_PC[31:0] = w_23;
-assign o_RD_We = w_12;
+assign o_PC[31:0] = w_26;
+assign o_RD_We = w_15;
 
 //Instances of Modules
+IMEM_ECHO_GUIDE blk4690_1 (
+         .i_Address (w_1),
+         .i_Oe (w_2),
+         .o_Data (w_3)
+     );
+
 Control_Unit blk3000_35 (
          .i_Clk (clk_i),
          .i_Rst (rst_i),
          .o_State (o_State[1:0]),
-         .o_RD_We (w_12),
-         .i_Instruction (w_1),
-         .i_Branch_Taken (w_2),
-         .o_IR_Write (w_3),
-         .o_PC_Write (w_4),
-         .o_PC_Src (w_5),
-         .o_ALU_Op (w_6),
-         .o_ALU_SrcA (w_7),
-         .o_ALU_SrcB (w_8),
-         .o_Mul_Op (w_9),
-         .o_CRC_Op (w_10),
-         .o_WB_Sel (w_11),
-         .o_Mem_We (w_14),
-         .o_Mem_Oe (w_16),
-         .o_Addr_Src (w_18)
+         .o_RD_We (w_15),
+         .i_Instruction (w_4),
+         .i_Branch_Taken (w_5),
+         .o_IR_Write (w_6),
+         .o_PC_Write (w_7),
+         .o_PC_Src (w_8),
+         .o_ALU_Op (w_9),
+         .o_ALU_SrcA (w_10),
+         .o_ALU_SrcB (w_11),
+         .o_Mul_Op (w_12),
+         .o_CRC_Op (w_13),
+         .o_WB_Sel (w_14),
+         .o_Mem_We (w_17),
+         .o_Mem_Oe (w_19),
+         .o_Addr_Src (w_21)
      );
 
 BRANCH_COMPARATOR blk2820_37 (
-         .o_Branch_Taken (w_2),
-         .i_Reg_A (w_19),
-         .i_Reg_B (w_20),
-         .i_Branch_Sel (w_21)
+         .o_Branch_Taken (w_5),
+         .i_Reg_A (w_22),
+         .i_Reg_B (w_23),
+         .i_Branch_Sel (w_24)
      );
 
 PC_Unit blk3324_39 (
          .i_Clk (clk_i),
          .i_Rst (rst_i),
-         .o_PC (w_23),
-         .i_PC_Write (w_4),
-         .i_PC_Src (w_5),
-         .i_ALU_Result (w_22),
-         .o_PC_Plus4 (w_25)
+         .o_PC (w_26),
+         .i_PC_Write (w_7),
+         .i_PC_Src (w_8),
+         .i_ALU_Result (w_25),
+         .o_PC_Plus4 (w_28)
      );
 
 alu blk2723_40 (
-         .sel_i (w_6),
-         .q_o (w_22),
-         .a_i (w_26),
-         .b_i (w_27)
+         .sel_i (w_9),
+         .q_o (w_25),
+         .a_i (w_29),
+         .b_i (w_30)
      );
 
 MULT_Unit blk2761_41 (
-         .i_Mul_Op (w_9),
-         .i_rs1 (w_19),
-         .i_rs2 (w_20),
-         .o_Result (w_31)
+         .i_Mul_Op (w_12),
+         .i_rs1 (w_22),
+         .i_rs2 (w_23),
+         .o_Result (w_34)
      );
 
 CRC16_Unit blk2756_42 (
-         .i_CRC_Op (w_10),
-         .i_rs1 (w_19),
-         .i_rs2 (w_20),
-         .o_Result (w_34)
+         .i_CRC_Op (w_13),
+         .i_rs1 (w_22),
+         .i_rs2 (w_23),
+         .o_Result (w_37)
      );
 
 Register_File blk2832_43 (
          .i_clk (clk_i),
          .i_rst (rst_i),
-         .i_we (w_12),
-         .o_rs1_data (w_19),
-         .o_rs2_data (w_20),
-         .i_rs1_addr (w_35),
-         .i_rs2_addr (w_36),
-         .i_rd_addr (w_37),
-         .i_rd_data (w_38)
+         .i_we (w_15),
+         .o_rs1_data (w_22),
+         .o_rs2_data (w_23),
+         .i_rs1_addr (w_38),
+         .i_rs2_addr (w_39),
+         .i_rd_addr (w_40),
+         .i_rd_data (w_41)
      );
 
 LSU blk2775_44 (
-         .we_i (w_14),
-         .oe_i (w_16),
-         .core_data_o (w_20),
-         .core_address_o (w_42),
-         .op_size_o (w_21),
-         .mem_data_i (w_44),
-         .core_data_i (w_45),
-         .mem_address_i (w_46),
-         .byte_write_i (w_47),
-         .mem_data_o (w_48)
+         .we_i (w_17),
+         .oe_i (w_19),
+         .core_data_o (w_23),
+         .core_address_o (w_45),
+         .op_size_o (w_24),
+         .mem_data_i (w_47),
+         .core_data_i (w_48),
+         .mem_address_i (w_49),
+         .byte_write_i (w_50),
+         .mem_data_o (w_51)
      );
 
 Datapath_Mux blk3326_45 (
          .i_Clk (clk_i),
          .i_Rst (rst_i),
-         .o_IR (w_1),
-         .i_IR_Write (w_3),
-         .i_ALU_SrcA (w_7),
-         .i_ALU_SrcB (w_8),
-         .i_WB_Sel (w_11),
-         .i_Addr_Src (w_18),
-         .o_Funct3 (w_21),
-         .i_PC (w_23),
-         .i_PC_Plus4 (w_25),
-         .o_ALU_A (w_26),
-         .o_ALU_B (w_27),
-         .i_ALU_Result (w_22),
-         .i_Mul_Result (w_31),
-         .i_CRC_Result (w_34),
-         .o_RS1_Addr (w_35),
-         .o_RS2_Addr (w_36),
-         .o_RD_Addr (w_37),
-         .o_WB_Data (w_38),
-         .i_RS1 (w_19),
-         .i_RS2 (w_20),
-         .o_Address (w_42),
-         .i_LSU_Data (w_45),
-         .i_Instruction_In (w_44),
-         .i_Immediate (w_52)
+         .o_IR (w_4),
+         .i_IR_Write (w_6),
+         .i_ALU_SrcA (w_10),
+         .i_ALU_SrcB (w_11),
+         .i_WB_Sel (w_14),
+         .i_Addr_Src (w_21),
+         .o_Funct3 (w_24),
+         .i_PC (w_26),
+         .i_PC_Plus4 (w_28),
+         .o_ALU_A (w_29),
+         .o_ALU_B (w_30),
+         .i_ALU_Result (w_25),
+         .i_Mul_Result (w_34),
+         .i_CRC_Result (w_37),
+         .o_RS1_Addr (w_38),
+         .o_RS2_Addr (w_39),
+         .o_RD_Addr (w_40),
+         .o_WB_Data (w_41),
+         .i_RS1 (w_22),
+         .i_RS2 (w_23),
+         .o_Address (w_45),
+         .i_LSU_Data (w_48),
+         .i_Instruction_In (w_47),
+         .i_Immediate (w_55)
      );
 
 IMM_GENERATOR blk2830_47 (
-         .o_Immediate (w_52),
-         .i_Instruction (w_1)
+         .o_Immediate (w_55),
+         .i_Instruction (w_4)
      );
 
 DMEM blk2976_48 (
          .i_Clk (clk_i),
-         .i_Data (w_48),
-         .i_Address (w_54),
-         .i_We (w_55),
-         .i_Oe (w_56),
-         .i_Bw (w_57),
-         .o_Data (w_58)
+         .i_Data (w_51),
+         .i_Address (w_57),
+         .i_We (w_58),
+         .i_Oe (w_59),
+         .i_Bw (w_60),
+         .o_Data (w_61)
      );
 
 GPIO blk4579_59 (
          .i_Clk (clk_i),
          .i_Rst (rst_i),
-         .i_Data (w_48),
-         .i_Address (w_59),
-         .i_We (w_60),
-         .i_Oe (w_61),
-         .i_Pins_In (w_62),
-         .o_Data (w_63),
-         .o_Pins_Out (w_64),
-         .o_Pins_Oe (w_65)
+         .i_Data (w_51),
+         .i_Address (w_62),
+         .i_We (w_63),
+         .i_Oe (w_64),
+         .i_Pins_In (w_65),
+         .o_Data (w_66),
+         .o_Pins_Out (w_67),
+         .o_Pins_Oe (w_68)
      );
 
 GPIO_PADS blk4580_60 (
-         .o_Pins_In (w_62),
-         .i_Pins_Out (w_64),
-         .i_Pins_Oe (w_65),
+         .o_Pins_In (w_65),
+         .i_Pins_Out (w_67),
+         .i_Pins_Oe (w_68),
          .pins_io (pins_io[7:0])
      );
 
 Addr_dec blk2847_64 (
-         .i_core_we (w_14),
-         .i_core_oe (w_16),
-         .o_core_data (w_44),
-         .i_core_address (w_46),
-         .i_core_bw (w_47),
-         .o_dmem_address (w_54),
-         .o_dmem_we (w_55),
-         .o_dmem_oe (w_56),
-         .o_dmem_bw (w_57),
-         .i_dmem_data (w_58),
-         .o_gpio_address (w_59),
-         .o_gpio_we (w_60),
-         .o_gpio_oe (w_61),
-         .i_gpio_data (w_63),
-         .i_imem_data (w_66),
-         .i_uart_data (w_67),
-         .o_imem_address (w_68),
-         .o_imem_oe (w_69),
+         .o_imem_address (w_1),
+         .o_imem_oe (w_2),
+         .i_imem_data (w_3),
+         .i_core_we (w_17),
+         .i_core_oe (w_19),
+         .o_core_data (w_47),
+         .i_core_address (w_49),
+         .i_core_bw (w_50),
+         .o_dmem_address (w_57),
+         .o_dmem_we (w_58),
+         .o_dmem_oe (w_59),
+         .o_dmem_bw (w_60),
+         .i_dmem_data (w_61),
+         .o_gpio_address (w_62),
+         .o_gpio_we (w_63),
+         .o_gpio_oe (w_64),
+         .i_gpio_data (w_66),
+         .i_uart_data (w_69),
          .o_uart_address (w_70),
          .o_uart_we (w_71),
          .o_uart_oe (w_72)
-     );
-
-IMEM_ECHO_GUIDE blk4637_66 (
-         .o_Data (w_66),
-         .i_Address (w_68),
-         .i_Oe (w_69)
      );
 
 UART #(.TX_ON_TXDATA_WRITE(0)) blk4605_67 (
@@ -1449,8 +1449,8 @@ UART #(.TX_ON_TXDATA_WRITE(0)) blk4605_67 (
          .i_Rst (rst_i),
          .i_Rx (rx_i),
          .o_Tx (tx_o),
-         .i_Data (w_48),
-         .o_Data (w_67),
+         .i_Data (w_51),
+         .o_Data (w_69),
          .i_Address (w_70),
          .i_We (w_71),
          .i_Oe (w_72)
@@ -1458,4 +1458,3 @@ UART #(.TX_ON_TXDATA_WRITE(0)) blk4605_67 (
 
 
 endmodule
-
