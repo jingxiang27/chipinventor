@@ -68,7 +68,7 @@ const bullet = (t) => new Paragraph({
 const code = (lines) => new Table({
   columnWidths: [CONTENT], width: { size: CONTENT, type: WidthType.DXA },
   borders: allBorders(LIGHT),
-  rows: [new TableRow({ children: [new TableCell({
+  rows: [new TableRow({ cantSplit: true, children: [new TableCell({
     width: { size: CONTENT, type: WidthType.DXA },
     shading: { type: ShadingType.CLEAR, fill: PALE, color: 'auto' },
     margins: { top: 50, bottom: 50, left: 110, right: 110 },
@@ -173,11 +173,11 @@ add(table([
 add(table([
   ['Guide topic', 'Where it is answered', 'Evidence'],
   ['1 Project Overview', '§1, Figure 1', 'Goal, architecture, operation, workflow'],
-  ['2 GPIO & UART Integration', '§2, Figures 2 and 3, Table 3', 'Integration design; ChipInventor block diagram (mandatory)'],
-  ['3 Official Firmware Testbench', '§3, Figures 4 and 5', 'Platform log and waveform of the organizer firmware'],
+  ['2 GPIO & UART Integration', '§2, Figures 2 to 4, Table 3', 'Integration design; ChipInventor block diagram (mandatory)'],
+  ['3 Official Firmware Testbench', '§3, Figures 5 and 6', 'Platform log and waveform of the organizer firmware'],
   ['4 Application Definition', '§4, Tables 4 and 5', 'Context, input, processing, output, ./emu values'],
-  ['5 Firmware Development', '§5, Figure 6', 'UART handling, CRC and Zmmul, GPIO control, ECC'],
-  ['6, 7, 9 Validation, video, files', '§6, Figure 7; title; repository', 'Team testbench summary; links; binary + assembly'],
+  ['5 Firmware Development', '§5, Figure 7', 'UART handling, CRC and Zmmul, GPIO control, ECC'],
+  ['6, 7, 9 Validation, video, files', '§6, Figure 8; title; repository', 'Team testbench summary; links; binary + assembly'],
 ], [0.28, 0.30, 0.42], 'Where each Submission Guide requirement is answered (report: topics 1 to 5, PDF, at most 7 pages).', { firstColShade: true }));
 
 // ---------------- 1
@@ -197,13 +197,14 @@ add(table([
   ['GPIO_PADS', 'none (top level)', 'none', 'One enable per pin: `pins_io[i] = oe[i] ? out[i] : 1\'bz`. The built-in Inout Pin block treats an 8-bit enable as one condition and would drive every input pin to 0.'],
   ['UART', '0xF100_0000', 'TXDATA (0x0), RXDATA (0x4), CONTROL (0x8): TRANSMIT bit 0, RXDONE bit 1, TXDONE bit 2', '8-N-1, divisor 25 MHz / 115200 = 217 (0.01 % baud error). Only TRANSMIT starts a frame (writing TXDATA only loads it); TRANSMIT self-clears. TXDONE reads 1 when idle. RX: synchronized, start bit re-checked at half a bit, each bit sampled once at its centre (no oversampling), frame dropped if the stop bit is low. RXDONE is cleared by writing 0; a byte arriving in the same cycle wins.'],
 ], [0.11, 0.13, 0.25, 0.51], 'Peripheral integration, from the Block Guide Stage 3 register maps.'));
-add(P('**Block diagram generated in ChipInventor (mandatory).** Figure 3 is the final design as entered on the canvas: 16 blocks in all: the core, IMEM_FLOOD, DMEM, GPIO, GPIO_PADS and UART, with coloured wires per bus. The canvas is exported as `hdl.v`; the files the platform testbenches in §3 and §6 ran on are generated from that export by `make_paste_hdl.py` (the dropped `pins_io` connection restored, UART parameter checked, every block identical to the repository RTL).'));
+add(P('**Block diagram generated in ChipInventor (mandatory).** Figure 3 is the final design as entered on the canvas, and Figure 4 enlarges its peripheral side: 16 blocks in all: the core, IMEM_FLOOD, DMEM, GPIO, GPIO_PADS and UART, with coloured wires per bus. The canvas is exported as `hdl.v`; the files the platform testbenches in §3 and §6 ran on are generated from that export by `make_paste_hdl.py` (the dropped `pins_io` connection restored, UART parameter checked, every block identical to the repository RTL).'));
 add(figure(CI_DIAGRAM, 1.0, 'Block diagram generated in ChipInventor: the integrated SoC with the IMEM_FLOOD ROM, one colour per bus.'));
+add(figure('canvas_peripherals.png', 0.9, 'Close-up of Figure 3: GPIO drives GPIO_PADS (per-pin tristate) and the `pins_io[7:0]` pins; the UART, with `TX_ON_TXDATA_WRITE = 0`, connects to `rx_i` and `tx_o`.'));
 
 // ---------------- 3
 add(H1('3  Official Firmware Testbench'));
 add(P('We ran the organizer\'s **RVBL-GPIO-UART-Test-Firmware** unchanged. It sets P7 to P4 as outputs, copies P3 to P0 to P7 to P4, waits for a UART byte and echoes it. Its ROM (IMEM_TESTFW) was compared word by word with the organizer\'s `firmware.txt`: all 21 words are identical (`check_rom.py`). The testbench `tb_official_testfw.v` follows the firmware README\'s testbench requirements: 0xA is applied to P3 to P0 from reset, P7 to P4 must show 0xA, 0x30 is sent on RX and 0x30 must return on TX, and every wait has a timeout that fails with a message. A second round (0x5, then 0x55) shows the documented ordering: the new GPIO value is read only after the next echo.'));
-add(P('**Result on the ChipInventor platform (Figure 4): every check passes**, and the run finishes at 0.77 ms of simulated time. The equivalent emulator line is `./emu -d 0xF0 -i 0x0A -o 0xA0 -t1 0x30 -r1 0x30`.'));
+add(P('**Result on the ChipInventor platform (Figure 5): every check passes**, and the run finishes at 0.77 ms of simulated time. The equivalent emulator line is `./emu -d 0xF0 -i 0x0A -o 0xA0 -t1 0x30 -r1 0x30`.'));
 add(figure('plat_testfw.png', 0.62, 'Simulation log of `tb_official_testfw.v` on the integrated design, run on the ChipInventor platform.'));
 add(figure('fig_wave.png', 1.0, 'Waveform of the same testbench (VCD from the identical design, drawn by `figures/wave.py`). P7-P4 follows P3-P0 = 0xA; byte 0x30 on rx is echoed on tx; P3-P0 = 0x5 reaches P7-P4 only after the 0x55 echo.'));
 
@@ -241,7 +242,7 @@ add(table([
 
 // ---------------- 5
 add(H1('5  Firmware Development and Processing'));
-add(P('The firmware is one RV32I assembly file, `CoreX/firmware/flood_terminal.s` (572 lines, 406 instructions), built with the organizer\'s RVBL-Firmware-Builder (`-march=rv32i_zmmul`); `crcb` is emitted with `.insn` because the assembler does not know the custom opcode. The organizer Makefile, our GNU Makefile and our own assembler produce the same 406 words. All state (thresholds, class, siren flags, counters, 8-entry log) lives in 25 words of DMEM at 0x1001_0000, cleared at boot. Figure 6 shows the control flow.'));
+add(P('The firmware is one RV32I assembly file, `CoreX/firmware/flood_terminal.s` (572 lines, 406 instructions), built with the organizer\'s RVBL-Firmware-Builder (`-march=rv32i_zmmul`); `crcb` is emitted with `.insn` because the assembler does not know the custom opcode. The organizer Makefile, our GNU Makefile and our own assembler produce the same 406 words. All state (thresholds, class, siren flags, counters, 8-entry log) lives in 25 words of DMEM at 0x1001_0000, cleared at boot. Figure 7 shows the control flow.'));
 add(figure('fig_flow.png', 0.98, 'Firmware control flow. Every complete packet produces exactly one reply; a timed-out fragment produces none.'));
 add(H2('5.1  UART handling'));
 add(P('`rx_byte_wait` polls CONTROL.RXDONE for the command byte with no time limit, checking the P0 button between polls. `rx_byte_timeout` reads DATA, CRC_LO and CRC_HI with a limit of 12,500,992 polling loops of 20 cycles, which is 1.0 s on the 250 MHz FPGA, ten times the 100 ms that `./emu` leaves between bytes (measured by the testbench from the live loop counter); if a byte does not arrive, the fragment is dropped silently and the next byte starts a new packet, so a lost byte can never shift the packet boundary for good. Each byte clears RXDONE by writing 0 before reading RXDATA. `tx_byte` waits for TXDONE, writes TXDATA, then sets TRANSMIT by read-modify-write, exactly as the organizer\'s firmware does.'));
