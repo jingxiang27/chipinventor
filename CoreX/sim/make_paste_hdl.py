@@ -40,6 +40,19 @@ ROMS = {
     "isa": "IMEM_ISA", "firmware": "IMEM_FIRMWARE",
     "flood": "IMEM_FLOOD",
 }
+# Application ROMs kept in their own folders; generated only when asked for by
+# tag (never by default), so each app's files stay isolated.
+# tag -> (ROM module name, file relative to modules/)
+APP_ROMS = {
+    "rack": ("IMEM_DATA_CENTER", "../apps/rack_sentinel/IMEM_DATA_CENTER.v"),
+}
+
+
+def rom_source(tag):
+    """(ROM module name, file relative to modules/) for a tag."""
+    if tag in APP_ROMS:
+        return APP_ROMS[tag]
+    return ROMS[tag], f"imem/{ROMS[tag]}.v"
 # `module`/`endmodule` only at the start of a line, so a comment that merely
 # mentions "module X" (like this file's own header) is never taken for one.
 WORD_RE = re.compile(r"r_Rom\[\d+\] = 32'h([0-9A-F]{8})|32'h[0-9A-F]{8}: r_Instruction = 32'h([0-9A-F]{8})")
@@ -58,7 +71,8 @@ def local_module(relpath, name):
     return re.sub(r"module\s+\w+", f"module {name}", m.group(0), count=1)
 
 
-def build(export_text, rom_stem):
+def build(export_text, tag):
+    rom_stem, rom_file = rom_source(tag)
     text = patch_hdl_pins.patch(export_text)
     text, n = re.subn(r"(UART\s*#\s*\(\s*\.TX_ON_TXDATA_WRITE\s*\()\s*\d+\s*\)",
                       r"\g<1>0)", text)
@@ -70,7 +84,7 @@ def build(export_text, rom_stem):
             return m.group(0)
         if name.startswith("IMEM"):
             imems.append(name)
-            return local_module(f"imem/{rom_stem}.v", name)
+            return local_module(rom_file, name)
         if name not in BLOCK_FILES:
             sys.exit(f"make_paste_hdl: no local RTL mapped for canvas block {name!r}")
         return local_module(BLOCK_FILES[name], name)
@@ -95,8 +109,8 @@ def identify(path):
     if len(imem) != 1:
         return "unknown"
     words = rom_words(imem[0])
-    for tag, stem in ROMS.items():
-        if words and words == rom_words((MOD / "imem" / f"{stem}.v").read_text()):
+    for tag in list(ROMS) + list(APP_ROMS):
+        if words and words == rom_words((MOD / rom_source(tag)[1]).read_text()):
             return tag
     return "unknown"
 
@@ -112,7 +126,7 @@ def main():
     outdir.mkdir(parents=True, exist_ok=True)
     export = src.read_text()
     for tag in tags:
-        (outdir / f"hdl_{tag}.v").write_text(build(export, ROMS[tag]))
+        (outdir / f"hdl_{tag}.v").write_text(build(export, tag))
     print(f"make_paste_hdl: {len(tags)} file(s) from {src.name} -> {outdir}")
 
 

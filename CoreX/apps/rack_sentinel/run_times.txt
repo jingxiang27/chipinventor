@@ -1,0 +1,2 @@
+R1 1.7, R2 1.9, R3 2.2, R4 2.4, R5 1.2, R6 2.3, R7 2.1, R8 2.6
+    // -- any two neighbours exceed 3 ms, so run one at a time: 1/1, 2/2, ... 8/8.
