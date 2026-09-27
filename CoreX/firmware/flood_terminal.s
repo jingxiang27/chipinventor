@@ -44,8 +44,11 @@
 .equ DEF_WARNING,        982
 .equ DEF_DANGER,         1065
 .equ DEF_RISE,           10
-# >= 4 byte-times at 25 MHz (8,680 clocks); x10 for the FPGA's 250 MHz
-.equ RX_TIMEOUT_LOOPS,   1000
+# Inter-byte timeout. ./emu sleeps 50 ms before every AXI access, so the bytes
+# of one -t4 reach the chip >= 100 ms apart. 0xBEC000 = 12,500,992 polling loops
+# of 20 cycles = 1.0 s at the FPGA's 250 MHz (10 s at 25 MHz); low 12 bits zero,
+# so `li` is a single lui. Measured by tb_soc_flood S13c.
+.equ RX_TIMEOUT_LOOPS,   0x00BEC000
 
 .equ CMD_READING,        0x20
 .equ CMD_FETCH_LOG,      0x30

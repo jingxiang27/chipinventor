@@ -325,13 +325,13 @@ Disassembly of section .text:
   4003e4:	00008067          	ret
 
 004003e8 <rx_byte_timeout>:
-  4003e8:	3e800313          	li	t1,1000
+  4003e8:	00bec337          	lui	t1,0xbec
 
 004003ec <_rxt_loop>:
   4003ec:	0084a283          	lw	t0,8(s1)
   4003f0:	0022f293          	andi	t0,t0,2
   4003f4:	00029a63          	bnez	t0,400408 <_rxt_got>
-  4003f8:	fff30313          	addi	t1,t1,-1
+  4003f8:	fff30313          	addi	t1,t1,-1 # bebfff <_sidata+0x7eb9a7>
   4003fc:	fe0318e3          	bnez	t1,4003ec <_rxt_loop>
   400400:	00000593          	li	a1,0
   400404:	00008067          	ret

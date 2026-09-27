@@ -1418,7 +1418,7 @@ module IMEM_FLOOD (
             32'h004003DC: r_Instruction = 32'h0044A503;   // lw   a0, UART_RXDATA(s1)
             32'h004003E0: r_Instruction = 32'h000D0093;   // mv   ra, s10
             32'h004003E4: r_Instruction = 32'h00008067;   // ret
-            32'h004003E8: r_Instruction = 32'h3E800313;   // li   t1, RX_TIMEOUT_LOOPS
+            32'h004003E8: r_Instruction = 32'h00BEC337;   // li   t1, RX_TIMEOUT_LOOPS
             32'h004003EC: r_Instruction = 32'h0084A283;   // lw   t0, UART_CONTROL(s1)
             32'h004003F0: r_Instruction = 32'h0022F293;   // andi t0, t0, UART_RXDONE
             32'h004003F4: r_Instruction = 32'h00029A63;   // bnez t0, _rxt_got

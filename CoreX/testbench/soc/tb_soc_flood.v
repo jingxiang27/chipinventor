@@ -6,6 +6,10 @@
 // complete ./emu command line for every self-contained emulator run ("EMU RUN").
 // Wire order is [CMD][DATA][CRC_LO][CRC_HI]: ./emu sends multi-byte values
 // least-significant byte first, so a command is -t4 0x{CRC16}{DATA}{CMD}.
+// Register file (canvas instance name, same in stage3_top.v): x6 = t1 is the
+// firmware's inter-byte timeout counter (S13a, S13c).
+`define RF DUT.blk2832_43
+
 module testbench();
 
     localparam integer CLK_NS  = 40;                       // 25 MHz
@@ -191,6 +195,20 @@ module testbench();
         end
     endtask
 
+    // Shorten the live timeout counter (x6) while the firmware waits for the
+    // next byte of a packet; retried if an in-flight writeback overwrote it.
+    task fast_forward_timeout;
+        integer tries;
+        begin
+            tries = 0;
+            do begin
+                @(negedge clk) `RF.registers[6] = 32'd100;
+                repeat (60) @(posedge clk);
+                tries = tries + 1;
+            end while (`RF.registers[6] >= 200 && tries < 5);
+        end
+    endtask
+
     task do_reset;
         begin
             rst = 1'b1; button = 1'b0; rx = 1'b1;
@@ -233,8 +251,12 @@ module testbench();
         step(8'h50, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S7 STATUS with data 1");
 
         // ---- S13a: fragment, then silence, then a whole packet is accepted ----
+        // The real timeout is sized for the 250 MHz FPGA (S13c), which is 10 s of
+        // simulated time at 25 MHz, so the live loop counter is fast-forwarded;
+        // the firmware's drop-and-resync path itself runs unchanged.
         c16 = crc16(8'h50, 8'h00);
         send_byte(8'h50); send_byte(8'h00);
+        fast_forward_timeout;
         expect_silence(BYTE_NS * 30, "S13a no reply to a 2-byte fragment");
         step(8'h50, 8'h00, 0, 4, 32'h00000100, 0, 8'h00, "S13a STATUS after resync");
 
@@ -247,6 +269,31 @@ module testbench();
                 recv_reply(4, v, ok);
             join
             check(ok && v === 32'h00000100, "S13b packet with a 4-byte-time gap accepted", v, 32'h100);
+        end
+
+        // ---- S13c: ./emu timing. emu.c sleeps 50 ms before every AXI access,
+        // so the bytes of one -t4 reach the FPGA (250 MHz) >= 100 ms apart. Measure
+        // the inter-byte timeout from the live loop counter and the measured
+        // cycles per loop; require >= 0.5 s at 250 MHz. ----
+        begin : s13c
+            reg [31:0] n1, n2, v; reg ok;
+            realtime t1, t2;
+            real cyc_per_loop, fpga_s;
+            send_byte(8'h50);
+            #(100_000);
+            @(negedge clk) begin n1 = `RF.registers[6]; t1 = $realtime; end
+            #(200_000);
+            @(negedge clk) begin n2 = `RF.registers[6]; t2 = $realtime; end
+            cyc_per_loop = (n1 > n2) ? ((t2 - t1) / CLK_NS) / (n1 - n2) : 0.0;
+            fpga_s = n2 * cyc_per_loop / 250.0e6;
+            $display("  S13c inter-byte timeout left: %0d loops x %0.1f cycles = %0.3f s at 250 MHz",
+                     n2, cyc_per_loop, fpga_s);
+            check(n1 > n2 && fpga_s >= 0.5, "S13c inter-byte timeout >= 0.5 s at 250 MHz", n2, 0);
+            fork
+                begin send_byte(8'h00); send_byte(c16[7:0]); send_byte(c16[15:8]); end
+                recv_reply(4, v, ok);
+            join
+            check(ok && v === 32'h00000100, "S13c packet completed after the pause accepted", v, 32'h100);
         end
 
         // ---- S2: today's level 3.40 m ----

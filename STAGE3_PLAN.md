@@ -427,6 +427,23 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
 - `tb_platform_flood.v` now has `FIRST_RUN`/`LAST_RUN` (default 1..8). Batches ≤ 3.05 ms: 1–2, 3, 4–5, 6, 7, 8
   (table in `CoreX/chipinventor/README.md`). Keep every platform testbench ≲ 3 ms of simulated time.
 
+### 2026-09-27 — inter-byte timeout was too short for the real `./emu`
+
+- `emu.c` sleeps 50 ms (`DELAY_AXI`) before every AXI access; `-t4` writes a byte, then polls
+  TX-done, so the bytes of one packet reach the chip **>= 100 ms apart**. The FPGA core runs at
+  **250 MHz** (kickoff class). The old `RX_TIMEOUT_LOOPS = 1000` measured 20 cycles/loop = 0.8 ms
+  at 25 MHz = **0.08 ms at 250 MHz**: every emulator packet would have been dropped on AWS.
+  Simulation never showed it because the testbenches send bytes back to back.
+- Fix: `RX_TIMEOUT_LOOPS = 0x00BEC000` (12,500,992 loops = 1.0 s at 250 MHz, 10 s at 25 MHz); a
+  single `lui`, so **one ROM word changes** (0x004003E8: 3E800313 -> 00BEC337), no address moves.
+- Tests: `tb_soc_flood` S13c measures the timeout from the live loop counter (x6) and requires
+  >= 0.5 s at 250 MHz (failed on the old ROM: 622 loops left); S13a fast-forwards x6 to exercise
+  drop-and-resync. 289 checks. Mutants: 9/9 killed (new `old_timeout`). Regression 60/60.
+- Canvas: the IMEM_FLOOD block must get the one changed line. Platform R1-R8 results do not depend
+  on the constant (bytes back to back, the timeout is never reached).
+- Also 2026-09-27: canvas export with `IMEM_FLOOD` taken as `hdl_stage3.v`; it still drops
+  `GPIO_PADS.pins_io` (asked the organizer); CRC16 rs1/rs2 comments fixed.
+
 ## Guard rails
 
 - **Never push to the ChipInventor canvas without a green `run_all_tests.sh`.**

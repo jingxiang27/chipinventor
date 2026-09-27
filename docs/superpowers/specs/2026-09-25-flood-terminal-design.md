@@ -100,8 +100,11 @@ Because `./emu` sends LSB first, a command reads naturally as **`-t4 0x{CRC16}{D
 - While waiting for bytes 2–4, the firmware counts polling-loop iterations. If the count exceeds
   `RX_TIMEOUT_LOOPS` the partial packet is **discarded silently** (no reply) and the next byte is
   treated as a new first byte.
-- `RX_TIMEOUT_LOOPS` is one `.equ`, set so the timeout is **at least 4 byte-times at 25 MHz**
-  (4 × 2,170 clocks = 8,680). For the FPGA's 250 MHz it is multiplied by 10. The testbench measures it.
+- `RX_TIMEOUT_LOOPS` is one `.equ`. **Revised 2026-09-27:** `emu.c` sleeps 50 ms before every AXI
+  access, so the bytes of one `-t4` arrive >= 100 ms apart; the first value (1,000 loops = 0.08 ms at
+  250 MHz) would have dropped every emulator packet. Now `0x00BEC000` = 12,500,992 loops x 20 cycles
+  = **1.0 s at 250 MHz** (10 s at 25 MHz). `tb_soc_flood` S13c measures it from the live loop
+  counter; S13a fast-forwards that counter to test the drop-and-resync path.
 
 ## 6. Replies
 
