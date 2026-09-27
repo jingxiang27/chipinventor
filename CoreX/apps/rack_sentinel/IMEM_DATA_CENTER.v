@@ -1,4 +1,4 @@
-module IMEM (
+module IMEM_DATA_CENTER (
     input  wire [31:0] i_Address,
     input  wire        i_Oe,          // routed per 4.4; unused internally
     output wire [31:0] o_Data

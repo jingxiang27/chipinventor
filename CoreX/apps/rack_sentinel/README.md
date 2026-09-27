@@ -8,7 +8,7 @@ behaviour.
 | File | What it is |
 |---|---|
 | `rack_sentinel.s` | Firmware source (RV32I + Zmmul + `crcb`), 476 instructions |
-| `IMEM_DATA_CENTER.v` | ROM generated from it (`build.sh`); the local module is named `IMEM` |
+| `IMEM_DATA_CENTER.v` | ROM generated from it (`build.sh`); module `IMEM_DATA_CENTER`, the canvas block name |
 | `hdl_rack.v` | **Paste into ChipInventor**: the canvas design with the `IMEM_DATA_CENTER` ROM |
 | `tb_soc_rack.v` | Team testbench: 14 scenarios and 8 `./emu` runs, 380 checks |
 | `tb_platform_rack.v` | **Paste into ChipInventor**: the 8 runs, one batch at a time (generated) |
@@ -18,6 +18,10 @@ behaviour.
 | `gen_platform_tb.py` | Regenerate `tb_platform_rack.v` after editing `tb_soc_rack.v` |
 | `mutate.sh` | 15 planted firmware bugs; each must make `tb_soc_rack` fail |
 | `SPEC.md`, `IDEA.md` | Specification; one-page comparison for the vote |
+| `imem_shim.v` | Local simulation only: maps `IMEM` (instantiated by `stage3_top.v`) to `IMEM_DATA_CENTER` |
+| `emu.sh` | `./emu` on the simulated rack chip: `apps/rack_sentinel/emu.sh -d 0xF0 ...` or `--all` |
+| `evidence/` | ChipInventor screenshots: `canvas_rack.png`, `platform_rack_R1..R8.png` (8/8 passed, 94 checks) |
+| `report/` | RackSentinel report (`python3 make_rack_report.py && npm run build`) and `video_script.md` |
 
 ## Commands (from `CoreX/`)
 
@@ -37,9 +41,13 @@ rebuild `release/` with the organizer's Makefile.
 
 ## If RackSentinel wins the vote
 
-1. **ChipInventor platform:** paste `hdl_rack.v` as the design and `tb_platform_rack.v` as the
-   testbench. Set `FIRST_RUN`/`LAST_RUN` to 1/1, then 2/2, up to 8/8, and screenshot each log.
-2. **Canvas:** replace the IMEM block's contents with the case lines in `release/firmware.txt`,
-   name the block `IMEM_DATA_CENTER`, and take the block-diagram screenshot.
-3. **Report:** rewrite sections 1, 4, 5 and 6 and the pitch for RackSentinel. Sections 2 and 3
-   (hardware and official test) stay as they are.
+Already done: the platform runs (8 of 8, `evidence/`), the canvas screenshot, the report
+(`report/Stage3_Report.pdf`, 7 pages) and the video script (`report/video_script.md`).
+Still to do:
+
+1. **Canvas:** set the UART parameter `TX_ON_TXDATA_WRITE` to **0** (the rack canvas shows 1),
+   close the chat bubble, retake `evidence/canvas_rack.png`, and re-export. Then either rerun the 8
+   platform batches (preferred), or keep residual issue (4) in the report.
+2. **Report:** put the links in `Reports/Stage3/build_report.js`, then in `report/` run
+   `python3 make_rack_report.py && npm run build`. Re-crop `figures/canvas_rack_peripherals.png`
+   from the new canvas (the box in the plan, Task 4R-2).

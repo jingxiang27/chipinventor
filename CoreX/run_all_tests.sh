@@ -79,7 +79,7 @@ add tb_official_testfw testbench/soc/tb_official_testfw.v "$S3 modules/imem/IMEM
 add tb_soc_flood       testbench/soc/tb_soc_flood.v       "$S3 modules/imem/IMEM_FLOOD.v"
 # RackSentinel (data-centre app, isolated in apps/rack_sentinel/, ROM IMEM_DATA_CENTER)
 RACK=apps/rack_sentinel
-add tb_rack_soc        $RACK/tb_soc_rack.v                "$S3 $RACK/IMEM_DATA_CENTER.v"
+add tb_rack_soc        $RACK/tb_soc_rack.v                "$S3 $RACK/IMEM_DATA_CENTER.v $RACK/imem_shim.v"
 
 # Canvas export (../hdl_stage3.v): the system tests on the files the user pastes
 # into ChipInventor (sim/make_paste_hdl.py: canvas wiring, pins patched, UART

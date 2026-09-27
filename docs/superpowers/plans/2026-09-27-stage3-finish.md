@@ -1,5 +1,13 @@
 # Stage 3 Finish Implementation Plan (27–30 Sep 2026)
 
+> **Progress (2026-09-27 night):** Task 3 partly done (Stage 2 proof moved to `stage_2/`, rest of
+> `_to_review/` deleted; README still to write). Tasks 4R-1 (platform 8/8, `apps/rack_sentinel/evidence/`),
+> 4R-3 (`apps/rack_sentinel/report/`, 7 pages) and 4R-4 (`report/video_script.md`) done ahead of the
+> vote; 4R-2 open: the rack canvas UART parameter is 1, so set it to 0 and retake the screenshot. Task 6 is
+> **deferred by the user** (keep the repo private so other teams cannot see it). The rack report lives
+> in `CoreX/apps/rack_sentinel/report/` (not `Reports/Stage3_Rack/`), and the `./emu` line check
+> must grep `'\./emu -d` (the table header also starts with `./emu`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Take the finished engineering to a complete, verified Stage 3 submission (PDF report,

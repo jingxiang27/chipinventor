@@ -13,13 +13,13 @@ video and submission.** The remaining work is planned in
 | GPIO + UART + GPIO_PADS on the canvas | ✅ exported (`hdl_stage3.v` = IMEM_FLOOD canvas); UART param 0 set on the canvas |
 | Official test firmware | ✅ ROM identical to organizer `firmware.txt`; platform log + waveform in the report |
 | App 1 **KelantanFloodLink** (flood) | ✅ 289 checks, 9/9 mutants, 8 ./emu runs, platform 6 batches passed (screenshots) |
-| App 2 **RackSentinel** (data centre) | ✅ `CoreX/apps/rack_sentinel/`: 380 checks, 15/15 mutants, 8 ./emu runs; platform not yet run |
+| App 2 **RackSentinel** (data centre) | ✅ `CoreX/apps/rack_sentinel/`: 380 checks, 15/15 mutants, 8 ./emu runs; platform 8/8 (94 checks, UART param 1 on its canvas); report 7 pages + video script ready |
 | Regression | ✅ `./run_all_tests.sh` 63/63 |
 | ./emu | ✅ `sim/emu_sim.py` replays lines with emu.c semantics; inter-byte timeout 1.0 s @ 250 MHz (both apps) |
 | Report | ✅ flood draft `Reports/Stage3/` 7/7 pages; ⬜ links; ⬜ rack version only if it wins |
 | Video | ✅ flood script `Reports/Stage3/video_script.md`; ⬜ teammates record after the vote |
 | Canvas IMEM_FLOOD | ⬜ one word stale: `32'h004003E8` must be `32'h00BEC337` (timeout fix) |
-| Repo | ⬜ delete `_to_review/`, root README, merge `stage3` → `main`, give evaluators access (repo is PRIVATE) |
+| Repo | ✅ `_to_review/` resolved: Stage 2 proof kept in `stage_2/`, rest deleted; ⬜ root README; ⏸ merge/publish deferred (repo stays PRIVATE for now) |
 | Team vote flood vs rack | ⬜ by idea, using `CoreX/apps/rack_sentinel/IDEA.md`, before the video |
 
 ## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
