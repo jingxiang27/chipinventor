@@ -39,7 +39,7 @@ floor. It also meters the energy used and reports to the data-centre management 
 |---|---|---|
 | `./emu` demo runs | 8 | 8 |
 | Testbench checks | 289 | 380 |
-| Planted bugs caught | 9 of 9 | 15 of 15 (target) |
+| Planted bugs caught | 9 of 9 | 15 of 15 |
 | GPIO inputs used | 1 (acknowledge) | 2 (reset, leak sensor) |
 | Zmmul used for | calibration (`mul`) | calibration, V × I (`mul`), Wh (`mulhu`) |
 | Report ready | yes (7 pages) | needs sections 1, 4, 5, 6 rewritten (about half a day) |
