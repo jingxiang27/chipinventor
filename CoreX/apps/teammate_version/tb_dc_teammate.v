@@ -2,7 +2,8 @@
 
 // DC teammate app (dc_teammate.s, ROM IMEM_DC_TEAMMATE) on the 8-pin canvas design
 // hdl_dc_teammate.v. Based on the teammate's tb_IMEM_DATA_CENTER_teammate.v; changed
-// 2026-09-29 for the latching EPO with P0 reset and the mulhu divisions:
+// 2026-09-29 for the latching EPO with P0 reset, the mulhu Wh division and the
+// removal of the power factor (command 0x47 is now invalid):
 // C07-C09 now need a P0 press after recovery; C11-C14 are new.
 // FIRST_RUN..LAST_RUN selects cases 1..14 (C14 is a directed check, not an ./emu run).
 // On the ChipInventor platform run one or two cases at a time (~3 ms limit).
@@ -383,12 +384,12 @@ module testbench();
                 emu_end;
             end
             if (FIRST_RUN <= 13 && 13 <= LAST_RUN) begin
-                emu_begin("C13 Energy by mulhu: PF 87 %, 2 samples of 231 V x 20.2 A");
-                emu_cmd('h47,87,0,1,'hA5,0,0,"SET_POWER_FACTOR 87 %");
+                emu_begin("C13 Energy by mulhu: 2 samples of 231 V x 20.2 A (no power factor)");
+                emu_cmd('h47,87,0,1,'h3C,0,0,"0x47 (old SET_POWER_FACTOR) is rejected");
                 emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C");
                 emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C");
-                // each sample adds floor(231*101*3*87/100) = 60893; 121786 / 18000 = 6 Wh
-                emu_cmd('h51,0,0,4,'h06000000,0,0,"ENERGY 6 Wh");
+                // each sample adds 231*101*3 = 69993; 139986 / 18000 = 7 Wh
+                emu_cmd('h51,0,0,4,'h07000000,0,0,"ENERGY 7 Wh");
                 emu_end;
             end
             if (FIRST_RUN <= 14 && 14 <= LAST_RUN) begin : c14
@@ -396,12 +397,11 @@ module testbench();
                 reg [31:0] e0;
                 do_reset;
                 cases_run = cases_run + 1;
-                sample_step(254,254,50,0,8'hA5,8'hC0,"C14 max V x I x 3 x PF(100): 19354800 / 100");
-                check(DUT.blk2976_48.r_Ram[18] === 32'd193548, "C14 energy += 193548 (x/100 exact at the maximum)", DUT.blk2976_48.r_Ram[18], 193548);
+                sample_step(254,254,50,0,8'hA5,8'hC0,"C14 max V x I x 3 = 254 x 254 x 3");
+                check(DUT.blk2976_48.r_Ram[18] === 32'd193548, "C14 energy += 193548 at the maximum sample", DUT.blk2976_48.r_Ram[18], 193548);
                 e0 = DUT.blk2976_48.r_Ram[18];
-                step('h47,87,0,1,'hA5,0,0,"C14 SET_POWER_FACTOR 87");
-                sample_step(231,101,50,0,8'hA5,8'h80,"C14 231 V, 20.2 A, PF 87 (EPO still latched)");
-                check(DUT.blk2976_48.r_Ram[18] === e0 + 32'd60893, "C14 energy += floor(6089391/100) = 60893", DUT.blk2976_48.r_Ram[18] - e0, 60893);
+                sample_step(231,101,50,0,8'hA5,8'h80,"C14 231 V, 20.2 A (EPO still latched)");
+                check(DUT.blk2976_48.r_Ram[18] === e0 + 32'd69993, "C14 energy += 231 x 101 x 3 = 69993", DUT.blk2976_48.r_Ram[18] - e0, 69993);
                 @(negedge clk) DUT.blk2976_48.r_Ram[18] = 32'hFFFFFFF0;
                 sample_step(231,101,50,0,8'hA5,8'h80,"C14 reading that would overflow");
                 check(DUT.blk2976_48.r_Ram[18] === 32'hFFFFFFFF, "C14 energy saturates", DUT.blk2976_48.r_Ram[18], 32'hFFFFFFFF);

@@ -1,14 +1,15 @@
 # DC teammate firmware (data-centre rack monitor), modified 2026-09-29.
 # Base: dc_teammate_orig.s, recovered bit-identical from IMEM_DATA_CENTER_teammate.v.
 # Changes (see README.md):
-#   1. Divisions by a constant use Zmmul mulhu with a reciprocal instead of the
-#      32-step software divider udiv32 (removed): /100 (power factor) and /18000
-#      (energy -> Wh). Both reciprocals are exact for every 32-bit input
+#   1. The Wh division (/18000) uses Zmmul mulhu with a reciprocal instead of the
+#      32-step software divider udiv32 (removed); exact for every 32-bit input
 #      (checked exhaustively by div_recip_check.c).
 #   2. P0 = operator reset. The EPO now LATCHES: it no longer clears by itself.
 #      A NEW press of P0 (edge-triggered, so a held or stuck button never acts)
 #      clears it only when the temperature is Normal and the current is below
 #      the warning level -- the same recovery condition as before.
+#   3. Power factor removed (command 0x47, its state word and the x PF / 100):
+#      energy += V x I x 3 per sample.
 
 .macro crcb rd, rs1, rs2
     .insn r 0x33, 0, 0x40, \rd, \rs1, \rs2
@@ -18,14 +19,12 @@
 .equ CMD_ENERGY,              81
 .equ CMD_SAMPLE,              90
 .equ CMD_SET_CRIT,            67
-.equ CMD_SET_POWER_FACTOR,    71
 .equ CMD_SET_TRIP_CURRENT,    72
 .equ CMD_SET_WARM,            65
 .equ CMD_SET_WARN_CURRENT,    70
 .equ CMD_STAGE_HIGH,          64
 .equ CMD_STATUS,              80
 .equ DEF_CRIT,                0x140
-.equ DEF_POWER_FACTOR,        100
 .equ DEF_TRIP_CURRENT,        160
 .equ DEF_VOLTAGE,             230
 .equ DEF_WARM,                0x10e
@@ -53,7 +52,6 @@
 .equ ST_LATEST_CURRENT,       64
 .equ ST_LATEST_TEMP,          40
 .equ ST_OVERLOAD,             68
-.equ ST_POWER_FACTOR,         24
 .equ ST_STAGE,                32
 .equ ST_STAGE_PENDING,        36
 .equ ST_THR_CRIT,             4
@@ -61,8 +59,6 @@
 .equ ST_BTN_PREV,             0x54        # P0 level at the last poll (added)
 .equ GPIO_DATAIN,             4
 .equ PIN_RESET,               0x01        # P0: operator reset (added)
-.equ DIV100_RECIP,            0x51EB851F  # ceil(2^37 / 100):   x / 100   = mulhu(x, .) >> 5
-.equ DIV100_SHIFT,            5
 .equ WH_RECIP,                0xE90452D5  # ceil(2^46 / 18000): x / 18000 = mulhu(x, .) >> 14
 .equ WH_SHIFT,                14
 .equ ST_TRIP_CURRENT,         16
@@ -103,8 +99,6 @@ _boot_clear:
     sw   t0, ST_WARN_CURRENT(s11)
     li   t0, DEF_TRIP_CURRENT
     sw   t0, ST_TRIP_CURRENT(s11)
-    li   t0, DEF_POWER_FACTOR
-    sw   t0, ST_POWER_FACTOR(s11)
 main_loop:
     jal  ra, rx_byte_wait
     mv   s2, a0
@@ -132,8 +126,6 @@ main_loop:
     beq  s2, t0, cmd_set_crit
     li   t0, CMD_SET_WARN_CURRENT
     beq  s2, t0, cmd_set_warn_current
-    li   t0, CMD_SET_POWER_FACTOR
-    beq  s2, t0, cmd_set_power_factor
     li   t0, CMD_SET_TRIP_CURRENT
     beq  s2, t0, cmd_set_trip_current
     li   t0, CMD_STATUS
@@ -204,11 +196,6 @@ cmd_sample_process:
     mul  a0, s3, s4
     li   t0, 3
     mul  a0, a0, t0
-    lw   t0, ST_POWER_FACTOR(s11)
-    mul  a0, a0, t0
-    li   t0, DIV100_RECIP        # power x PF / 100 by reciprocal (Zmmul, no divider)
-    mulhu a0, a0, t0
-    srli a0, a0, DIV100_SHIFT
     mv   t1, a0
     lw   t2, ST_ENERGY(s11)
     add  t3, t2, t1
@@ -338,11 +325,6 @@ cmd_set_warn_current:
     xori t0, t0, 1
     sw   t0, ST_OVERLOAD(s11)
     jal  ra, update_outputs
-    j    reply_ok
-cmd_set_power_factor:
-    li   t0, 100
-    bltu t0, s3, reply_invalid
-    sw   s3, ST_POWER_FACTOR(s11)
     j    reply_ok
 cmd_set_trip_current:
     li   t0, 255

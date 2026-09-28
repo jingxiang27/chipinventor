@@ -14,8 +14,8 @@ Each reading is one 6-byte **sample packet** `[0x5A][volts][amps][temp][CRC_LO][
   (P5 fans at maximum, and the EPO).
 - **Current:** Warning at 25.6 A or more (P6); a trip above 32 A sets the EPO.
 - **EPO (P7):** trips on Critical temperature or a current trip.
-- **Energy:** energy += V × I × 3 × PF / 100 per sample; ENERGY returns Wh = energy / 18000.
-- **Commands:** set thresholds, set the power factor, STATUS, ENERGY and COUNTERS.
+- **Energy:** energy += V × I × 3 per sample; ENERGY returns Wh = energy / 18000.
+- **Commands:** set thresholds, STATUS, ENERGY and COUNTERS.
 
 ## Changes made (2026-09-29)
 
@@ -25,9 +25,11 @@ Each reading is one 6-byte **sample packet** `[0x5A][volts][amps][temp][CRC_LO][
    condition). The button is edge-triggered, so a held or stuck button never clears it.
    P1–P3 remain unused.
 2. **Division by `mulhu` reciprocal instead of the 32-step software divider** (`udiv32`, now
-   removed): `x / 100 = mulhu(x, 0x51EB851F) >> 5` (power factor) and
-   `x / 18000 = mulhu(x, 0xE90452D5) >> 14` (Wh). `div_recip_check.c` checks both against real
-   division for all 2^32 inputs: 0 mismatches.
+   removed): `Wh = energy / 18000 = mulhu(energy, 0xE90452D5) >> 14`. `div_recip_check.c` checks
+   it against real division for all 2^32 inputs: 0 mismatches.
+3. **Power factor removed:** command 0x47 (SET_POWER_FACTOR) now replies 0x3C (invalid), and
+   its state word and the × PF / 100 step are gone. With the old default PF of 100 % the energy
+   values are unchanged.
 
 ## Files
 
@@ -35,7 +37,7 @@ Each reading is one 6-byte **sample packet** `[0x5A][volts][amps][temp][CRC_LO][
 |---|---|
 | `IMEM_DATA_CENTER_teammate.v`, `tb_IMEM_DATA_CENTER_teammate.v`, `testcase.xlsx` | The teammate's original files (unchanged) |
 | `rebuild_source.py` → `dc_teammate_orig.s` | Assembly recovered from the original ROM; reassembles **bit-identical** (312 words) |
-| `dc_teammate.s` | The modified firmware (314 instructions) |
+| `dc_teammate.s` | The modified firmware (300 instructions) |
 | `IMEM_DC_TEAMMATE.v` | Its ROM (`build.sh`; GNU and `rv32_asm.py` builds are identical) |
 | `canvas_top_8pin.v` | Snapshot of the 8-pin canvas `top` (8 Inout Pins + GPIO_PIN_SPLIT) |
 | `make_design.py` → `hdl_dc_teammate.v` | **Paste into ChipInventor**: that top, repo RTL blocks and this ROM |
@@ -46,14 +48,14 @@ Each reading is one 6-byte **sample packet** `[0x5A][volts][amps][temp][CRC_LO][
 
 ## Verified (2026-09-29)
 
-- `tb_dc_teammate.v`: **14 cases, 152 checks, 0 failures**. Each case runs in 2.6 ms or less,
+- `tb_dc_teammate.v`: **14 cases, 150 checks, 0 failures**. Each case runs in 2.6 ms or less,
   so on the platform set `FIRST_RUN = LAST_RUN = k`.
 - `mutate.sh`: **6 of 6** planted bugs caught (auto-clear put back, reset while Warm, reset at
-  warning current, level-triggered reset, wrong /100 shift, wrong Wh reciprocal).
+  warning current, level-triggered reset, wrong energy formula, wrong Wh reciprocal).
 - `emu.sh --all`: **13 of 13** `./emu` runs pass under the emulator's rules.
 - `release/firmware.bin` equals the GNU build, and `firmware.txt` equals `IMEM_DC_TEAMMATE.v`.
-- The teammate's original testbench on the new firmware: 94 of 97 checks pass. The 3 that fail
-  are exactly the auto-clear expectations that change 1 replaces.
+- The teammate's original testbench on the (pre-PF-removal) firmware: 94 of 97 checks pass. The 3
+  that fail are exactly the auto-clear expectations that change 1 replaces.
 
 ## Commands (from this folder)
 

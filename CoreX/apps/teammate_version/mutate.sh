@@ -24,5 +24,5 @@ mut auto_clear_back   's/^    j    _sm_update_outputs          # the EPO latches
 mut reset_while_warm  's/^    bnez t0, _cr_ret                 # temperature not Normal/    nop/'
 mut reset_on_warning  's/^    bgeu t0, t1, _cr_ret             # current at or above.*$/    nop/'
 mut level_reset       's/^    bnez t1, _cr_ret                 # still held.*$/    nop/'
-mut div100_shift      's/^\.equ DIV100_SHIFT,            5/.equ DIV100_SHIFT,            6/'
+mut energy_formula    's/^    mul  a0, a0, t0$/    mul  a0, a0, t0\n    mul  a0, a0, t0/'
 mut wh_recip_off      's/^\.equ WH_RECIP,                0xE90452D5/.equ WH_RECIP,                0xE9000000/'
