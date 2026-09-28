@@ -42,6 +42,7 @@ Each reading is one 6-byte **sample packet** `[0x5A][volts][amps][temp][CRC_LO][
 | `canvas_top_8pin.v` | Snapshot of the 8-pin canvas `top` (8 Inout Pins + GPIO_PIN_SPLIT) |
 | `make_design.py` → `hdl_dc_teammate.v` | **Paste into ChipInventor**: that top, repo RTL blocks and this ROM |
 | `tb_dc_teammate.v` | **Testbench**: the teammate's 10 cases (C07–C09 updated for the latch) plus C11–C14 |
+| `TESTCASES.md` | **Test case table** for `tb_dc_teammate.v`: summary, step-by-step expected replies and pins, verified `./emu` lines |
 | `emu_runs.txt`, `emu.sh` | The 13 verified `./emu` lines; `emu.sh --all` replays them in simulation |
 | `mutate.sh` | 6 planted bugs in the new code; each must make the testbench fail |
 | `release/` | Organizer Makefile build: `main.s`, `firmware.bin/.txt/.dmp/.elf` |
