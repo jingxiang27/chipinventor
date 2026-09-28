@@ -2,14 +2,14 @@
 
 // DC teammate app (dc_teammate.s, ROM IMEM_DC_TEAMMATE) on the 8-pin canvas design
 // hdl_dc_teammate.v. Based on the teammate's tb_IMEM_DATA_CENTER_teammate.v; changed
-// 2026-09-29 for the latching EPO with P0 reset, the mulhu Wh division and the
-// removal of the power factor (command 0x47 is now invalid):
-// C07-C09 now need a P0 press after recovery; C11-C14 are new.
-// FIRST_RUN..LAST_RUN selects cases 1..14 (C14 is a directed check, not an ./emu run).
+// 2026-09-29 for the latching EPO with P0 reset and the removal of the power
+// factor (0x47) and energy (0x51) commands, which now reply invalid:
+// C07-C09 now need a P0 press after recovery; C11-C13 are new.
+// FIRST_RUN..LAST_RUN selects cases 1..13.
 // On the ChipInventor platform run one or two cases at a time (~3 ms limit).
 module testbench();
     localparam integer FIRST_RUN = 1;
-    localparam integer LAST_RUN  = 14;
+    localparam integer LAST_RUN  = 13;
     // Compatibility setting only: no extra regression suite or external file.
     parameter integer RUN_REGRESSIONS = 1;
 
@@ -273,8 +273,8 @@ module testbench();
     initial begin
         $dumpfile("testbench.vcd");
         $dumpvars(0, testbench.rx, testbench.tx, testbench.pins_io);
-        if (FIRST_RUN < 1 || LAST_RUN > 14 || FIRST_RUN > LAST_RUN)
-            $fatal(1, "Require 1 <= FIRST_RUN <= LAST_RUN <= 14");
+        if (FIRST_RUN < 1 || LAST_RUN > 13 || FIRST_RUN > LAST_RUN)
+            $fatal(1, "Require 1 <= FIRST_RUN <= LAST_RUN <= 13");
 
             if (FIRST_RUN <= 1 && 1 <= LAST_RUN) begin
                 emu_begin("C01 Normal temperature and current");
@@ -384,28 +384,11 @@ module testbench();
                 emu_end;
             end
             if (FIRST_RUN <= 13 && 13 <= LAST_RUN) begin
-                emu_begin("C13 Energy by mulhu: 2 samples of 231 V x 20.2 A (no power factor)");
+                emu_begin("C13 Removed commands rejected (power factor, energy)");
                 emu_cmd('h47,87,0,1,'h3C,0,0,"0x47 (old SET_POWER_FACTOR) is rejected");
-                emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C");
-                emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C");
-                // each sample adds 231*101*3 = 69993; 139986 / 18000 = 7 Wh
-                emu_cmd('h51,0,0,4,'h07000000,0,0,"ENERGY 7 Wh");
+                emu_cmd('h51,0,0,1,'h3C,0,0,"0x51 (old ENERGY) is rejected");
+                emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C still accepted");
                 emu_end;
-            end
-            if (FIRST_RUN <= 14 && 14 <= LAST_RUN) begin : c14
-                // Directed arithmetic check (not an ./emu run): ST_ENERGY is DMEM word 18.
-                reg [31:0] e0;
-                do_reset;
-                cases_run = cases_run + 1;
-                sample_step(254,254,50,0,8'hA5,8'hC0,"C14 max V x I x 3 = 254 x 254 x 3");
-                check(DUT.blk2976_48.r_Ram[18] === 32'd193548, "C14 energy += 193548 at the maximum sample", DUT.blk2976_48.r_Ram[18], 193548);
-                e0 = DUT.blk2976_48.r_Ram[18];
-                sample_step(231,101,50,0,8'hA5,8'h80,"C14 231 V, 20.2 A (EPO still latched)");
-                check(DUT.blk2976_48.r_Ram[18] === e0 + 32'd69993, "C14 energy += 231 x 101 x 3 = 69993", DUT.blk2976_48.r_Ram[18] - e0, 69993);
-                @(negedge clk) DUT.blk2976_48.r_Ram[18] = 32'hFFFFFFF0;
-                sample_step(231,101,50,0,8'hA5,8'h80,"C14 reading that would overflow");
-                check(DUT.blk2976_48.r_Ram[18] === 32'hFFFFFFFF, "C14 energy saturates", DUT.blk2976_48.r_Ram[18], 32'hFFFFFFFF);
-                step('h51,0,0,4,'h11A40300,0,0,"C14 ENERGY 0xFFFFFFFF / 18000 = 238609 Wh");
             end
 
         $display("tb_dc_teammate: %0d cases, %0d checks, %0d failures", cases_run, checks, errors);

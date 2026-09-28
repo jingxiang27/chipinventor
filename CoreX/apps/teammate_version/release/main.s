@@ -1,22 +1,19 @@
 # DC teammate firmware (data-centre rack monitor), modified 2026-09-29.
 # Base: dc_teammate_orig.s, recovered bit-identical from IMEM_DATA_CENTER_teammate.v.
 # Changes (see README.md):
-#   1. The Wh division (/18000) uses Zmmul mulhu with a reciprocal instead of the
-#      32-step software divider udiv32 (removed); exact for every 32-bit input
-#      (checked exhaustively by div_recip_check.c).
-#   2. P0 = operator reset. The EPO now LATCHES: it no longer clears by itself.
+#   1. P0 = operator reset. The EPO now LATCHES: it no longer clears by itself.
 #      A NEW press of P0 (edge-triggered, so a held or stuck button never acts)
 #      clears it only when the temperature is Normal and the current is below
 #      the warning level -- the same recovery condition as before.
-#   3. Power factor removed (command 0x47, its state word and the x PF / 100):
-#      energy += V x I x 3 per sample.
+#   2. Power factor removed (command 0x47, its state word and the x PF / 100).
+#   3. Energy removed (command 0x51, the energy total and V x I x 3). With it
+#      went the software divider udiv32, the firmware's only division.
 
 .macro crcb rd, rs1, rs2
     .insn r 0x33, 0, 0x40, \rd, \rs1, \rs2
 .endm
 
 .equ CMD_COUNTERS,            82
-.equ CMD_ENERGY,              81
 .equ CMD_SAMPLE,              90
 .equ CMD_SET_CRIT,            67
 .equ CMD_SET_TRIP_CURRENT,    72
@@ -30,7 +27,6 @@
 .equ DEF_WARM,                0x10e
 .equ DEF_WARN_CURRENT,        128
 .equ DMEM_BASE,               0x10010000
-.equ ENERGY_DIVISOR,          0x4650
 .equ GPIO_BASE,               0xf0000000
 .equ GPIO_DATADIR,            8
 .equ GPIO_DATAOUT,            0
@@ -44,7 +40,6 @@
 .equ RX_TIMEOUT_LOOPS,        0xbec000
 .equ ST_CLASS,                44
 .equ ST_CRC_REJECTS,          60
-.equ ST_ENERGY,               72
 .equ ST_EPO,                  52
 .equ ST_EPO_TRIPS,            76
 .equ ST_GOT_CURRENT,          80
@@ -59,8 +54,6 @@
 .equ ST_BTN_PREV,             0x54        # P0 level at the last poll (added)
 .equ GPIO_DATAIN,             4
 .equ PIN_RESET,               0x01        # P0: operator reset (added)
-.equ WH_RECIP,                0xE90452D5  # ceil(2^46 / 18000): x / 18000 = mulhu(x, .) >> 14
-.equ WH_SHIFT,                14
 .equ ST_TRIP_CURRENT,         16
 .equ ST_VOLTAGE,              8
 .equ ST_WARN_CURRENT,         12
@@ -130,8 +123,6 @@ main_loop:
     beq  s2, t0, cmd_set_trip_current
     li   t0, CMD_STATUS
     beq  s2, t0, cmd_status
-    li   t0, CMD_ENERGY
-    beq  s2, t0, cmd_energy
     li   t0, CMD_COUNTERS
     beq  s2, t0, cmd_counters
     j    reply_invalid
@@ -193,16 +184,6 @@ cmd_sample_process:
     sltu t1, s4, t0
     xori t1, t1, 1
     sw   t1, ST_OVERLOAD(s11)
-    mul  a0, s3, s4
-    li   t0, 3
-    mul  a0, a0, t0
-    mv   t1, a0
-    lw   t2, ST_ENERGY(s11)
-    add  t3, t2, t1
-    bgeu t3, t2, _sm_energy_ok
-    li   t3, -1
-_sm_energy_ok:
-    sw   t3, ST_ENERGY(s11)
     li   t0, 5
     mul  t1, s5, t0
     li   t2, 0
@@ -288,21 +269,6 @@ cmd_status:
     jal  ra, tx_byte
     lw   a0, ST_EPO_TRIPS(s11)
     jal  ra, tx_byte
-    j    main_loop
-cmd_energy:
-    bnez s3, reply_invalid
-    lw   a0, ST_ENERGY(s11)
-    li   t0, WH_RECIP            # Wh = E / ENERGY_DIVISOR (18000) by reciprocal
-    mulhu a0, a0, t0
-    srli a0, a0, WH_SHIFT
-    mv   s5, a0
-    li   s6, 4
-_en_loop:
-    andi a0, s5, 0xFF
-    jal  ra, tx_byte
-    srli s5, s5, 8
-    addi s6, s6, -1
-    bnez s6, _en_loop
     j    main_loop
 cmd_counters:
     bnez s3, reply_invalid
