@@ -2,3 +2,4 @@ sim/build/
 __pycache__/
 firmware/build/
 apps/*/build/
+*.vcd
