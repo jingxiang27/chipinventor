@@ -16,7 +16,7 @@ module testbench();
     reg  [3:0] board = 4'h0;             // the board drives P3-P0 only
     assign pins_io[3:0] = board;
 
-    top DUT (.clk_i(clk), .rst_i(rst), .rx_i(1'b1), .tx_o(), .pins_io(pins_io));
+    top DUT (.clk_i(clk), .rst_i(rst), .rx_i(1'b1), .tx_o(), .pins_io_0(pins_io[0]), .pins_io_1(pins_io[1]), .pins_io_2(pins_io[2]), .pins_io_3(pins_io[3]), .pins_io_4(pins_io[4]), .pins_io_5(pins_io[5]), .pins_io_6(pins_io[6]), .pins_io_7(pins_io[7]));
 
     integer checks = 0, errors = 0, v, lat, max_lat = 0, order [0:15];
 

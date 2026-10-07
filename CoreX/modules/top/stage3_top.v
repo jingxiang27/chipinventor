@@ -8,9 +8,9 @@
 //
 // Canvas checklist (what to add to the Stage 2 canvas):
 //   * Address_Decoder: re-upload (new gpio/uart ports).
-//   * GPIO, GPIO_PADS, UART blocks, wired as below.
-//   * New pins: rx_i (input), tx_o (output), pins_io[7:0] (Inout Pin on
-//     GPIO_PADS.pins_io, C/D left empty).
+//   * GPIO, GPIO_PIN_SPLIT, UART blocks, wired as below.
+//   * New pins: rx_i (input), tx_o (output), and eight Inout Pins
+//     pins_io_0..7 (one physical pin each; pin = D ? C : Z).
 //   * After export: python3 CoreX/sim/patch_hdl_pins.py hdl.v
 //
 // The IMEM is instantiated as `IMEM`; the build picks the ROM variant
@@ -20,7 +20,8 @@ module top (
     input  wire        rst_i,
     input  wire        rx_i,          // Stage 3: UART receive
     output wire        tx_o,          // Stage 3: UART transmit
-    inout  wire [7:0]  pins_io,       // Stage 3: GPIO pins
+    inout  wire        pins_io_0, pins_io_1, pins_io_2, pins_io_3,   // Stage 3: GPIO pins
+    inout  wire        pins_io_4, pins_io_5, pins_io_6, pins_io_7,
 
     // debug / observability (kept from Stage 2)
     output wire [31:0] o_PC,
@@ -242,11 +243,30 @@ module top (
         .i_Pins_In (w_Pins_In)
     );
 
-    GPIO_PADS u_gpio_pads (
+    // Eight ChipInventor Inout Pins (pin = D ? C : 1'bZ) behind the splitter
+    wire [7:0] w_Pin_C, w_Pin_D;
+    wire [7:0] pins_io = {pins_io_7, pins_io_6, pins_io_5, pins_io_4, pins_io_3, pins_io_2, pins_io_1, pins_io_0};
+    assign pins_io_0 = w_Pin_D[0] ? w_Pin_C[0] : 1'bZ;
+    assign pins_io_1 = w_Pin_D[1] ? w_Pin_C[1] : 1'bZ;
+    assign pins_io_2 = w_Pin_D[2] ? w_Pin_C[2] : 1'bZ;
+    assign pins_io_3 = w_Pin_D[3] ? w_Pin_C[3] : 1'bZ;
+    assign pins_io_4 = w_Pin_D[4] ? w_Pin_C[4] : 1'bZ;
+    assign pins_io_5 = w_Pin_D[5] ? w_Pin_C[5] : 1'bZ;
+    assign pins_io_6 = w_Pin_D[6] ? w_Pin_C[6] : 1'bZ;
+    assign pins_io_7 = w_Pin_D[7] ? w_Pin_C[7] : 1'bZ;
+
+    GPIO_PIN_SPLIT u_gpio_pin_split (
         .i_Pins_Out (w_Pins_Out),
         .i_Pins_Oe (w_Pins_Oe),
         .o_Pins_In (w_Pins_In),
-        .pins_io (pins_io)
+        .o_C0 (w_Pin_C[0]), .o_D0 (w_Pin_D[0]), .i_P0 (pins_io[0]),
+        .o_C1 (w_Pin_C[1]), .o_D1 (w_Pin_D[1]), .i_P1 (pins_io[1]),
+        .o_C2 (w_Pin_C[2]), .o_D2 (w_Pin_D[2]), .i_P2 (pins_io[2]),
+        .o_C3 (w_Pin_C[3]), .o_D3 (w_Pin_D[3]), .i_P3 (pins_io[3]),
+        .o_C4 (w_Pin_C[4]), .o_D4 (w_Pin_D[4]), .i_P4 (pins_io[4]),
+        .o_C5 (w_Pin_C[5]), .o_D5 (w_Pin_D[5]), .i_P5 (pins_io[5]),
+        .o_C6 (w_Pin_C[6]), .o_D6 (w_Pin_D[6]), .i_P6 (pins_io[6]),
+        .o_C7 (w_Pin_C[7]), .o_D7 (w_Pin_D[7]), .i_P7 (pins_io[7])
     );
 
     UART u_uart (

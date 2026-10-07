@@ -6,7 +6,7 @@ C=../..
 W=build/mutants; rm -rf "$W"; mkdir -p "$W"
 S3="$C/modules/top/stage3_top.v $C/modules/Address_Decoder.v $C/modules/alu.v $C/modules/BRANCH_COMPARATOR.v \
 $C/modules/Control_Unit.v $C/modules/CRC16_Unit.v $C/modules/Datapath_Mux.v $C/modules/dmem/DMEM.v \
-$C/modules/GPIO.v $C/modules/GPIO_PADS.v $C/modules/IMM_GENERATOR.v $C/modules/LSU.v $C/modules/MULT_Unit.v \
+$C/modules/GPIO.v $C/modules/GPIO_PIN_SPLIT.v $C/modules/IMM_GENERATOR.v $C/modules/LSU.v $C/modules/MULT_Unit.v \
 $C/modules/PC_Unit.v $C/modules/Register_File.v $C/modules/UART.v"
 mut() { # name  sed-expression
   sed "$2" rack_sentinel.s > "$W/$1.s"

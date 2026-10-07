@@ -10,8 +10,7 @@ from pathlib import Path
 
 ROMS = {"organizer_uart": "IMEM_ECHO", "organizer_gpio": "IMEM_ORG_GPIO",
         "organizer_main": "IMEM_TESTFW", "uart_echo_guide": "IMEM_ECHO_GUIDE",
-        "gpio_example": "IMEM_GPIO", "gpio_follow": "IMEM_GPIO_FOLLOW",
-        "flood_terminal": "IMEM_FLOOD"}
+        "gpio_example": "IMEM_GPIO", "gpio_follow": "IMEM_GPIO_FOLLOW"}
 IMEM = Path(__file__).resolve().parent.parent / "modules" / "imem"
 # The organizer's official build of their test firmware (Stage 3 repo)
 OFFICIAL = {"IMEM_TESTFW": Path(__file__).resolve().parents[2]

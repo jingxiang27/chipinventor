@@ -20,11 +20,11 @@ Behaviour copied from emu.c:
 Timing is compressed: emu.c sleeps 50 ms before every register access (so
 -t4 bytes arrive >= 100 ms apart on the 250 MHz FPGA); here each step waits
 --step-us and bytes are --gap-us apart at 25 MHz. The firmware's timeout
-margin for the real spacing is measured separately (tb_soc_flood S13c).
+margin for the real spacing is measured separately (tb_soc_rack S14).
 
-Options: --design FILE (default chipinventor/hdl_flood.v), --vcd FILE,
+Options: --design FILE (default apps/rack_sentinel/hdl_rack.v), --vcd FILE,
 --step-us N (default 1000), --gap-us N (default 1000), --file F (run every
-"./emu ..." line of F, e.g. firmware/release/flood_terminal/emu_runs.txt).
+"./emu ..." line of F, e.g. apps/rack_sentinel/emu_runs.txt).
 """
 import argparse
 import os
@@ -88,7 +88,7 @@ module testbench();
         assign pins_io[g] = dir[g] ? 1'bz : drive[g];
     end endgenerate
 
-    top DUT (.clk_i(clk), .rst_i(rst), .rx_i(rx), .tx_o(tx), .pins_io(pins_io));
+    top DUT (.clk_i(clk), .rst_i(rst), .rx_i(rx), .tx_o(tx), .pins_io_0(pins_io[0]), .pins_io_1(pins_io[1]), .pins_io_2(pins_io[2]), .pins_io_3(pins_io[3]), .pins_io_4(pins_io[4]), .pins_io_5(pins_io[5]), .pins_io_6(pins_io[6]), .pins_io_7(pins_io[7]));
 
     // Capture everything the chip sends (emu.c reads the first 8 bytes).
     reg [7:0] cap [0:7];
@@ -209,7 +209,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0],
                                  usage="emu_sim.py [--design F] [--vcd F] [--step-us N] [--gap-us N] "
                                        "(./emu OPTIONS... | --file F)")
-    ap.add_argument("--design", default=os.path.join(COREX, "chipinventor", "hdl_flood.v"))
+    ap.add_argument("--design", default=os.path.join(COREX, "apps", "rack_sentinel", "hdl_rack.v"))
     ap.add_argument("--vcd", default=None)
     ap.add_argument("--step-us", type=float, default=1000.0)
     ap.add_argument("--gap-us", type=float, default=1000.0)
