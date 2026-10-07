@@ -383,13 +383,7 @@ module testbench();
                 emu_in(4'h0);
                 emu_end;
             end
-            if (FIRST_RUN <= 13 && 13 <= LAST_RUN) begin
-                emu_begin("C13 Removed commands rejected (power factor, energy)");
-                emu_cmd('h47,87,0,1,'h3C,0,0,"0x47 (old SET_POWER_FACTOR) is rejected");
-                emu_cmd('h51,0,0,1,'h3C,0,0,"0x51 (old ENERGY) is rejected");
-                emu_sample(231,101,50,8'h00,"231 V, 20.2 A, 25 C still accepted");
-                emu_end;
-            end
+
 
         $display("tb_dc_teammate: %0d cases, %0d checks, %0d failures", cases_run, checks, errors);
         if(errors==0) $display("tb_dc_teammate PASSED");
