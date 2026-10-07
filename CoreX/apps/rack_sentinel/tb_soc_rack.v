@@ -165,7 +165,7 @@ module testbench();
     task emu_in(input [3:0] v);
         begin
             pin_in = v;
-            repeat (3000) @(posedge clk);
+            repeat (1000) @(posedge clk);          // > 2 sync flops + one poll of check_inputs
             emu_args = {emu_args, " -i 0x", HX(v, 2)};
         end
     endtask
@@ -215,7 +215,7 @@ module testbench();
             rst = 1'b1; pin_in = 4'h0; rx = 1'b1;
             repeat (4) @(posedge clk);
             @(negedge clk) rst = 1'b0;
-            repeat (DIVISOR * 2) @(posedge clk);    // boot: DATADIR + state init
+            repeat (DIVISOR * 16) @(posedge clk);   // boot: DATADIR, state, six default codewords
         end
     endtask
 
@@ -247,10 +247,17 @@ module testbench();
         do_reset;
 
         // ==== scenarios begin ====
-        // ---- S1: boot ----
+        // ---- S1: boot; default settings stored as SECDED codewords (independent model) ----
         step(8'h50, 8'h00, 0, 4, 32'h00000000, 1, 8'h00, "S1 boot STATUS, outputs off");
         step(8'h52, 8'h00, 0, 4, 32'h00000000, 0, 8'h00, "S1 boot COUNTERS");
         step(8'h51, 8'h00, 0, 4, 32'h00000000, 0, 8'h00, "S1 boot ENERGY = 0 Wh");
+        step(8'h53, 8'h00, 0, 4, 32'h00000000, 0, 8'h00, "S1 boot TRIP_INFO: no trip yet");
+        check(`DMEM.r_Ram[0] === 32'h660, "S1 codeword of Warm 54", `DMEM.r_Ram[0], 32'h660);
+        check(`DMEM.r_Ram[1] === 32'h906, "S1 codeword of Hot 64", `DMEM.r_Ram[1], 32'h906);
+        check(`DMEM.r_Ram[2] === 32'h960, "S1 codeword of Critical 70", `DMEM.r_Ram[2], 32'h960);
+        check(`DMEM.r_Ram[3] === 32'h055, "S1 codeword of rise limit 4", `DMEM.r_Ram[3], 32'h055);
+        check(`DMEM.r_Ram[4] === 32'h1D74, "S1 codeword of 230 V", `DMEM.r_Ram[4], 32'h1D74);
+        check(`DMEM.r_Ram[5] === 32'h6AC, "S1 codeword of power limit 59", `DMEM.r_Ram[5], 32'h6AC);
 
         // ---- S2: bad CRC rejected and counted ----
         step(8'h50, 8'h00, 1, 1, 32'h5A, 0, 8'h00, "S2 bad CRC -> 5A");
@@ -258,9 +265,13 @@ module testbench();
 
         // ---- S3: invalid commands and reserved data ----
         step(8'h77, 8'h00, 0, 1, 32'h3C, 0, 8'h00, "S3 unknown command 0x77");
+        step(8'h30, 8'h00, 0, 1, 32'h3C, 0, 8'h00, "S3 removed FETCH_LOG 0x30 rejected");
+        step(8'h40, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S3 removed STAGE_HIGH 0x40 rejected");
         step(8'h20, 8'd0,  0, 1, 32'h3C, 1, 8'h00, "S3 TEMP raw 0 rejected");
         step(8'h20, 8'd255,0, 1, 32'h3C, 1, 8'h00, "S3 TEMP raw 255 rejected");
         step(8'h21, 8'd255,0, 1, 32'h3C, 1, 8'h00, "S3 CURRENT raw 255 rejected");
+        step(8'h41, 8'd0,  0, 1, 32'h3C, 0, 8'h00, "S3 SET_WARM 0 rejected");
+        step(8'h43, 8'd255,0, 1, 32'h3C, 0, 8'h00, "S3 SET_CRIT 255 rejected");
         step(8'h45, 8'd179,0, 1, 32'h3C, 0, 8'h00, "S3 SET_VOLTAGE 179 rejected");
         step(8'h45, 8'd255,0, 1, 32'h3C, 0, 8'h00, "S3 SET_VOLTAGE 255 rejected");
         step(8'h46, 8'd0,  0, 1, 32'h3C, 0, 8'h00, "S3 SET_POWER_LIMIT 0 rejected");
@@ -268,9 +279,12 @@ module testbench();
         step(8'h50, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S3 STATUS data 1 rejected");
         step(8'h51, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S3 ENERGY data 1 rejected");
         step(8'h52, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S3 COUNTERS data 1 rejected");
-        step(8'h30, 8'd2,  0, 1, 32'h3C, 0, 8'h00, "S3 FETCH_LOG 2 rejected");
-        step(8'h31, 8'h10, 0, 1, 32'h3C, 0, 8'h00, "S3 FLIP_TEST bits 7:4 != 0 rejected");
+        step(8'h53, 8'h01, 0, 1, 32'h3C, 0, 8'h00, "S3 TRIP_INFO data 1 rejected");
+        step(8'h31, 8'h09, 0, 1, 32'h3C, 0, 8'h00, "S3 FLIP_TEST word 9 rejected");
+        step(8'h31, 8'h20, 0, 1, 32'h3C, 0, 8'h00, "S3 FLIP_TEST bits 7:5 != 0 rejected");
         step(8'h50, 8'h00, 0, 4, 32'h00000000, 1, 8'h00, "S3 rejected commands changed nothing");
+        check(`DMEM.r_Ram[0] === 32'h660, "S3 Warm unchanged", `DMEM.r_Ram[0], 32'h660);
+        check(`DMEM.r_Ram[2] === 32'h960, "S3 Critical unchanged", `DMEM.r_Ram[2], 32'h960);
 
         // ---- S4: ASHRAE class boundaries (runaway off) ----
         do_reset;
@@ -284,6 +298,7 @@ module testbench();
         step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S4 35.0 C -> Critical, EPO");
         step(8'h20, 8'd254, 0, 1, 32'hA5, 1, 8'hA0, "S4 127.0 C (raw 254) -> Critical");
         step(8'h50, 8'h00,  0, 4, 32'h4BFE0001, 0, 8'h00, "S4 STATUS: Critical, EPO, 1 trip");
+        step(8'h53, 8'h00,  0, 4, 32'h01460001, 0, 8'h00, "S4 TRIP_INFO: over-temperature at 35.0 C");
 
         // ---- S5: EPO latches; reset only when the cause is gone ----
         do_reset;
@@ -294,8 +309,10 @@ module testbench();
         step(8'h20, 8'd69,  0, 1, 32'hA5, 1, 8'hA0, "S5 34.5 C Hot: EPO stays latched");
         press_reset;
         check(pins_io[7:4] === 4'h2, "S5 reset accepted: EPO off, fans max", pins_io[7:4], 4'h2);
-        step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S5 Critical again -> EPO again");
-        step(8'h50, 8'h00,  0, 4, 32'h4B460002, 0, 8'h00, "S5 STATUS: 2 EPO trips");
+        step(8'h53, 8'h00,  0, 4, 32'h01460001, 0, 8'h00, "S5 TRIP_INFO kept after the reset");
+        step(8'h20, 8'd72,  0, 1, 32'hA5, 1, 8'hA0, "S5 36.0 C -> EPO again");
+        step(8'h50, 8'h00,  0, 4, 32'h4B480002, 0, 8'h00, "S5 STATUS: 2 EPO trips");
+        step(8'h53, 8'h00,  0, 4, 32'h01480002, 0, 8'h00, "S5 TRIP_INFO: new record at 36.0 C");
 
         // ---- S6: a HELD reset button never clears the EPO ----
         do_reset;
@@ -314,6 +331,7 @@ module testbench();
         set_leak(1'b1);
         check(pins_io[7:4] === 4'h8, "S7 leak -> EPO at once", pins_io[7:4], 4'h8);
         step(8'h50, 8'h00,  0, 4, 32'h18000001, 0, 8'h00, "S7 STATUS: leak + EPO, 1 trip");
+        step(8'h53, 8'h00,  0, 4, 32'h04000001, 0, 8'h00, "S7 TRIP_INFO: cause leak");
         press_reset;
         check(pins_io[7:4] === 4'h8, "S7 reset ignored while wet", pins_io[7:4], 4'h8);
         set_leak(1'b0);
@@ -331,6 +349,7 @@ module testbench();
         step(8'h20, 8'd48,  0, 1, 32'hA5, 1, 8'h00, "S8 24.0 C (first reading: no rise)");
         step(8'h20, 8'd51,  0, 1, 32'hA5, 1, 8'h00, "S8 +1.5 C: no runaway");
         step(8'h20, 8'd55,  0, 1, 32'hA5, 1, 8'h90, "S8 +2.0 C: runaway -> EPO (Warm)");
+        step(8'h53, 8'h00,  0, 4, 32'h02370001, 0, 8'h00, "S8 TRIP_INFO: cause runaway at 27.5 C");
         press_reset;
         check(pins_io[7:4] === 4'h9, "S8 reset ignored: latest reading is a runaway", pins_io[7:4], 4'h9);
         step(8'h20, 8'd55,  0, 1, 32'hA5, 1, 8'h90, "S8 steady: runaway over, EPO latched");
@@ -340,6 +359,10 @@ module testbench();
         step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S8 SET_RISE 0 disables");
         step(8'h20, 8'd62,  0, 1, 32'hA5, 1, 8'h10, "S8 +11.0 C with runaway off: Warm only");
         step(8'h50, 8'h00,  0, 4, 32'h413E0001, 0, 8'h00, "S8 STATUS: Warm, 1 trip");
+        do_reset;
+        step(8'h20, 8'd66,  0, 1, 32'hA5, 1, 8'h20, "S8b 33.0 C Hot");
+        step(8'h20, 8'd71,  0, 1, 32'hA5, 1, 8'hA0, "S8b +2.5 C and Critical together");
+        step(8'h53, 8'h00,  0, 4, 32'h03470001, 0, 8'h00, "S8b TRIP_INFO: both causes recorded");
 
         // ---- S9: power = V x I (Zmmul), overload at the limit ----
         do_reset;
@@ -361,8 +384,9 @@ module testbench();
         step(8'h46, 8'd1,   0, 1, 32'hA5, 0, 8'h00, "S9 SET_POWER_LIMIT 100 W");
         step(8'h21, 8'd10,  0, 1, 32'hA5, 1, 8'h40, "S9 2 A -> overload");
         step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hE0, "S9 Critical too: fans max + overload + EPO");
+        step(8'h53, 8'h00,  0, 4, 32'h01460A01, 0, 8'h00, "S9 TRIP_INFO: 35.0 C at 2.0 A");
 
-        // ---- S10: energy in Wh = E / 300 by mulhu (no divider) ----
+        // ---- S10: energy in Wh = E / 300 by mulhu (no divider); ST_ENERGY is DMEM word 21 ----
         do_reset;
         step(8'h21, 8'd100, 0, 1, 32'hA5, 0, 8'h00, "S10 20.0 A for 1 min");
         step(8'h21, 8'd100, 0, 1, 32'hA5, 0, 8'h00, "S10 20.0 A for 1 min");
@@ -372,83 +396,136 @@ module testbench();
         step(8'h51, 8'h00,  0, 4, 32'hE6000000, 0, 8'h00, "S10 ENERGY 230.77 Wh -> 230 (floor)");
         step(8'h21, 8'd70,  0, 1, 32'hA5, 0, 8'h00, "S10 14.0 A for 1 min");
         step(8'h51, 8'h00,  0, 4, 32'h1C010000, 0, 8'h00, "S10 ENERGY 85,330 / 300 = 284 Wh");
-        @(negedge clk) `DMEM.r_Ram[28] = 32'hFFFFFF00;   // ST_ENERGY near the top
+        @(negedge clk) `DMEM.r_Ram[21] = 32'hFFFFFF00;
         step(8'h21, 8'd254, 0, 1, 32'hA5, 0, 8'h00, "S10 reading that would overflow");
-        check(`DMEM.r_Ram[28] === 32'hFFFFFFFF, "S10 energy saturates at 0xFFFFFFFF", `DMEM.r_Ram[28], 32'hFFFFFFFF);
+        check(`DMEM.r_Ram[21] === 32'hFFFFFFFF, "S10 energy saturates at 0xFFFFFFFF", `DMEM.r_Ram[21], 32'hFFFFFFFF);
         step(8'h51, 8'h00,  0, 4, 32'h0D74DA00, 0, 8'h00, "S10 ENERGY 0xFFFFFFFF / 300 = 14,316,557 Wh");
         step(8'h21, 8'd254, 0, 1, 32'hA5, 0, 8'h00, "S10 another reading");
         step(8'h51, 8'h00,  0, 4, 32'h0D74DA00, 0, 8'h00, "S10 ENERGY stays saturated");
 
-        // ---- S11: log -- empty entries, then the newest 8 of 10, oldest first ----
+        // ---- S11: threshold updates in one command, order Warm < Hot < Critical enforced ----
         do_reset;
-        step(8'h20, 8'd11, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 11");
-        step(8'h20, 8'd12, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 12");
-        step(8'h20, 8'd13, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 13");
-        // Stored codewords follow the flood terminal's ECC layout: log words are DMEM words 16..23.
-        check(`DMEM.r_Ram[16] === 32'h0AA, "S11 codeword of raw 11", `DMEM.r_Ram[16], 32'h0AA);
-        check(`DMEM.r_Ram[17] === 32'h0C3, "S11 codeword of raw 12", `DMEM.r_Ram[17], 32'h0C3);
-        check(`DMEM.r_Ram[18] === 32'h0CC, "S11 codeword of raw 13", `DMEM.r_Ram[18], 32'h0CC);
-        step(8'h30, 8'd0,  0, 4, 32'h00000000, 0, 8'h00, "S11 FETCH_LOG 0: 4 empty entries");
-        step(8'h30, 8'd1,  0, 4, 32'h000B0C0D, 0, 8'h00, "S11 FETCH_LOG 1: empty, 11, 12, 13");
-        step(8'h20, 8'd14, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 14");
-        step(8'h20, 8'd15, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 15");
-        step(8'h20, 8'd16, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 16");
-        step(8'h20, 8'd17, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 17");
-        step(8'h20, 8'd18, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 18");
-        step(8'h20, 8'd19, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 19");
-        step(8'h20, 8'd20, 0, 1, 32'hA5, 0, 8'h00, "S11 reading 20");
-        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S11 FETCH_LOG 0: 13..16 (oldest)");
-        step(8'h30, 8'd1,  0, 4, 32'h11121314, 0, 8'h00, "S11 FETCH_LOG 1: 17..20 (newest)");
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S11 SET_RISE 0");
+        step(8'h41, 8'd52,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_WARM 26.0 C");
+        check(`DMEM.r_Ram[0] === 32'h653, "S11 Warm stored as the codeword of 52", `DMEM.r_Ram[0], 32'h653);
+        step(8'h20, 8'd52,  0, 1, 32'hA5, 1, 8'h10, "S11 26.0 C -> Warm under new threshold");
+        step(8'h41, 8'd72,  0, 1, 32'h3C, 0, 8'h00, "S11 Warm 36.0 C > Hot rejected");
+        step(8'h41, 8'd64,  0, 1, 32'h3C, 0, 8'h00, "S11 Warm = Hot rejected");
+        step(8'h42, 8'd70,  0, 1, 32'h3C, 0, 8'h00, "S11 Hot = Critical rejected");
+        step(8'h42, 8'd52,  0, 1, 32'h3C, 0, 8'h00, "S11 Hot = Warm rejected");
+        step(8'h43, 8'd64,  0, 1, 32'h3C, 0, 8'h00, "S11 Critical = Hot rejected");
+        step(8'h43, 8'd68,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_CRIT 34.0 C");
+        step(8'h42, 8'd60,  0, 1, 32'hA5, 0, 8'h00, "S11 SET_HOT 30.0 C");
+        step(8'h20, 8'd59,  0, 1, 32'hA5, 1, 8'h10, "S11 29.5 C -> Warm");
+        step(8'h20, 8'd60,  0, 1, 32'hA5, 1, 8'h20, "S11 30.0 C -> Hot under new threshold");
+        step(8'h20, 8'd68,  0, 1, 32'hA5, 1, 8'hA0, "S11 34.0 C -> Critical under new threshold");
+        step(8'h20, 8'd51,  0, 1, 32'hA5, 1, 8'h80, "S11 25.5 C Normal: rejected updates changed nothing");
 
-        // ---- S12: ECC -- single flip corrected and scrubbed, double flip flagged ----
-        step(8'h31, 8'h02, 0, 1, 32'hA5, 0, 8'h00, "S12 FLIP_TEST entry 2, one bit");
-        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S12 FETCH_LOG 0: corrected value");
-        step(8'h52, 8'h00, 0, 4, 32'h00010000, 0, 8'h00, "S12 COUNTERS: ECC corrected = 1");
-        step(8'h30, 8'd0,  0, 4, 32'h0D0E0F10, 0, 8'h00, "S12 refetch after scrub");
-        step(8'h52, 8'h00, 0, 4, 32'h00010000, 0, 8'h00, "S12 COUNTERS: still 1 (scrubbed)");
-        step(8'h31, 8'h0D, 0, 1, 32'hA5, 0, 8'h00, "S12 FLIP_TEST entry 5, two bits");
-        step(8'h30, 8'd1,  0, 4, 32'h11FF1314, 0, 8'h00, "S12 FETCH_LOG 1: entry 5 = FF");
-        step(8'h52, 8'h00, 0, 4, 32'h00010100, 0, 8'h00, "S12 COUNTERS: uncorrectable = 1");
-        step(8'h30, 8'd1,  0, 4, 32'h11FF1314, 0, 8'h00, "S12 refetch: still FF");
-        step(8'h52, 8'h00, 0, 4, 32'h00010100, 0, 8'h00, "S12 COUNTERS: still 1");
-
-        // ---- S13: remote threshold update, order Warm < Hot < Critical enforced ----
+        // ---- S12: one flipped bit in each setting is corrected, scrubbed, counted once ----
         do_reset;
-        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S13 SET_RISE 0");
-        step(8'h41, 8'h04,  0, 1, 32'h3C, 0, 8'h00, "S13 SET_WARM without STAGE rejected");
-        step(8'h40, 8'h01,  0, 1, 32'hA5, 0, 8'h00, "S13 STAGE_HIGH 0x01");
-        step(8'h50, 8'h00,  0, 4, 32'h80000000, 0, 8'h00, "S13 STATUS: stage pending");
-        step(8'h41, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "S13 SET_WARM 0x0104 = 26.0 C");
-        step(8'h20, 8'd52,  0, 1, 32'hA5, 1, 8'h10, "S13 26.0 C -> Warm under new threshold");
-        step(8'h40, 8'h01,  0, 1, 32'hA5, 0, 8'h00, "S13 STAGE_HIGH 0x01");
-        step(8'h41, 8'h68,  0, 1, 32'h3C, 0, 8'h00, "S13 Warm 36.0 C > Hot rejected");
-        step(8'h42, 8'h5E,  0, 1, 32'h3C, 0, 8'h00, "S13 stage consumed by the rejection");
-        step(8'h40, 8'h01,  0, 1, 32'hA5, 0, 8'h00, "S13 STAGE_HIGH 0x01");
-        step(8'h42, 8'h5E,  0, 1, 32'h3C, 0, 8'h00, "S13 Hot = Critical (35.0 C) rejected");
-        step(8'h40, 8'h01,  0, 1, 32'hA5, 0, 8'h00, "S13 STAGE_HIGH 0x01");
-        step(8'h43, 8'h54,  0, 1, 32'hA5, 0, 8'h00, "S13 SET_CRIT 0x0154 = 34.0 C");
-        step(8'h20, 8'd68,  0, 1, 32'hA5, 1, 8'hA0, "S13 34.0 C -> Critical under new threshold");
-        step(8'h20, 8'd52,  0, 1, 32'hA5, 1, 8'h90, "S13 26.0 C Warm: rejected updates changed nothing");
+        step(8'h44, 8'd0,   0, 1, 32'hA5, 0, 8'h00, "S12 SET_RISE 0");
+        step(8'h31, 8'h00,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in Warm");
+        step(8'h31, 8'h01,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in Hot");
+        step(8'h31, 8'h02,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in Critical");
+        step(8'h31, 8'h03,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in the rise limit");
+        step(8'h31, 8'h04,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in the voltage");
+        step(8'h31, 8'h05,  0, 1, 32'hA5, 0, 8'h00, "S12 flip 1 bit in the power limit");
+        check(`DMEM.r_Ram[2] === (32'h960 ^ 32'h040), "S12 Critical word really corrupted", `DMEM.r_Ram[2], 32'h960 ^ 32'h040);
+        step(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h00, "S12 22.0 C: Normal, the 4 temperature settings repaired");
+        step(8'h52, 8'h00,  0, 4, 32'h00040000, 0, 8'h00, "S12 COUNTERS: 4 corrected");
+        step(8'h21, 8'd100, 0, 1, 32'hA5, 1, 8'h00, "S12 20 A: ok, voltage and limit repaired");
+        step(8'h52, 8'h00,  0, 4, 32'h00060000, 0, 8'h00, "S12 COUNTERS: 6 corrected");
+        check(`DMEM.r_Ram[0] === 32'h660, "S12 Warm scrubbed", `DMEM.r_Ram[0], 32'h660);
+        check(`DMEM.r_Ram[1] === 32'h906, "S12 Hot scrubbed", `DMEM.r_Ram[1], 32'h906);
+        check(`DMEM.r_Ram[2] === 32'h960, "S12 Critical scrubbed", `DMEM.r_Ram[2], 32'h960);
+        check(`DMEM.r_Ram[3] === 32'h000, "S12 rise limit scrubbed", `DMEM.r_Ram[3], 32'h000);
+        check(`DMEM.r_Ram[4] === 32'h1D74, "S12 voltage scrubbed", `DMEM.r_Ram[4], 32'h1D74);
+        check(`DMEM.r_Ram[5] === 32'h6AC, "S12 power limit scrubbed", `DMEM.r_Ram[5], 32'h6AC);
+        step(8'h20, 8'd54,  0, 1, 32'hA5, 1, 8'h10, "S12 27.0 C -> Warm: thresholds intact");
+        step(8'h20, 8'd64,  0, 1, 32'hA5, 1, 8'h20, "S12 32.0 C -> Hot");
+        step(8'h21, 8'd130, 0, 1, 32'hA5, 1, 8'h60, "S12 26 A -> overload: limit intact");
+        step(8'h52, 8'h00,  0, 4, 32'h00060000, 0, 8'h00, "S12 COUNTERS: still 6 (scrubbed)");
+        step(8'h50, 8'h00,  0, 4, 32'h46408200, 0, 8'h00, "S12 STATUS: Hot + overload, no fault, no trip");
 
-        // ---- S14: framing -- fragment dropped, long gaps accepted, timeout sized for ./emu ----
+        // ---- S13: two flipped bits in a setting -> fail safe ----
+        do_reset;
+        step(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h00, "S13 22.0 C Normal");
+        step(8'h31, 8'h12,  0, 1, 32'hA5, 0, 8'h00, "S13 flip 2 bits in Critical");
+        step(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "S13 22.0 C: setting unreadable -> EPO");
+        step(8'h50, 8'h00,  0, 4, 32'hC82C0001, 0, 8'h00, "S13 STATUS: config fault + EPO");
+        step(8'h53, 8'h00,  0, 4, 32'h082C0001, 0, 8'h00, "S13 TRIP_INFO: cause config");
+        step(8'h52, 8'h00,  0, 4, 32'h00000100, 0, 8'h00, "S13 COUNTERS: 1 uncorrectable");
+        step(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "S13 another reading");
+        step(8'h52, 8'h00,  0, 4, 32'h00000100, 0, 8'h00, "S13 COUNTERS: counted once");
+        press_reset;
+        check(pins_io[7:4] === 4'h8, "S13 reset refused while a setting is in fault", pins_io[7:4], 4'h8);
+        step(8'h42, 8'd66,  0, 1, 32'h3C, 0, 8'h00, "S13 SET_HOT refused: Critical unreadable");
+        step(8'h43, 8'd70,  0, 1, 32'hA5, 0, 8'h00, "S13 SET_CRIT 35.0 C rewrites the setting");
+        step(8'h50, 8'h00,  0, 4, 32'h482C0001, 0, 8'h00, "S13 STATUS: fault cleared, EPO still latched");
+        press_reset;
+        check(pins_io[7:4] === 4'h0, "S13 reset accepted", pins_io[7:4], 4'h0);
+        step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S13 +13 C: runaway and Critical -> fans max + EPO");
+        step(8'h53, 8'h00,  0, 4, 32'h03460002, 0, 8'h00, "S13 TRIP_INFO: threshold works again");
+        do_reset;
+        step(8'h31, 8'h14,  0, 1, 32'hA5, 0, 8'h00, "S13b flip 2 bits in the voltage");
+        step(8'h21, 8'd100, 0, 1, 32'hA5, 1, 8'h80, "S13b 20 A: setting unreadable -> EPO");
+        step(8'h53, 8'h00,  0, 4, 32'h08006401, 0, 8'h00, "S13b TRIP_INFO: cause config at 20 A");
+        press_reset;
+        check(pins_io[7:4] === 4'h8, "S13b reset refused", pins_io[7:4], 4'h8);
+        step(8'h45, 8'd230, 0, 1, 32'hA5, 0, 8'h00, "S13b SET_VOLTAGE 230 rewrites it");
+        press_reset;
+        check(pins_io[7:4] === 4'h0, "S13b reset accepted", pins_io[7:4], 4'h0);
+        step(8'h21, 8'd130, 0, 1, 32'hA5, 1, 8'h40, "S13b 26 A -> overload: voltage works again");
+
+        // ---- S14: the trip record is protected too; a bad record never blocks a reset ----
+        do_reset;
+        step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S14 35.0 C -> EPO");
+        step(8'h31, 8'h07,  0, 1, 32'hA5, 0, 8'h00, "S14 flip 1 bit in the recorded temperature");
+        step(8'h53, 8'h00,  0, 4, 32'h01460001, 0, 8'h00, "S14 TRIP_INFO: corrected");
+        step(8'h52, 8'h00,  0, 4, 32'h00010000, 0, 8'h00, "S14 COUNTERS: 1 corrected");
+        step(8'h31, 8'h16,  0, 1, 32'hA5, 0, 8'h00, "S14 flip 2 bits in the recorded cause");
+        step(8'h53, 8'h00,  0, 4, 32'hFF460001, 0, 8'h00, "S14 TRIP_INFO: cause unreadable = FF");
+        step(8'h53, 8'h00,  0, 4, 32'hFF460001, 0, 8'h00, "S14 TRIP_INFO again");
+        step(8'h52, 8'h00,  0, 4, 32'h00010100, 0, 8'h00, "S14 COUNTERS: 1 uncorrectable, counted once");
+        step(8'h50, 8'h00,  0, 4, 32'h4B460001, 0, 8'h00, "S14 STATUS: no config fault (settings are fine)");
+        step(8'h20, 8'd68,  0, 1, 32'hA5, 1, 8'hA0, "S14 34.0 C Hot, EPO latched");
+        press_reset;
+        check(pins_io[7:4] === 4'h2, "S14 reset accepted despite the bad record", pins_io[7:4], 4'h2);
+        step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S14 35.0 C -> EPO again");
+        step(8'h53, 8'h00,  0, 4, 32'h01460002, 0, 8'h00, "S14 TRIP_INFO: fresh record");
+
+        // ---- S15: the EPO latch is all ones; no single flipped bit can unlatch it (DMEM word 13) ----
+        do_reset;
+        step(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "S15 35.0 C -> EPO");
+        check(`DMEM.r_Ram[13] === 32'hFFFFFFFF, "S15 latch stored as all ones", `DMEM.r_Ram[13], 32'hFFFFFFFF);
+        begin : s15
+            integer bitn;
+            for (bitn = 0; bitn < 32; bitn = bitn + 8) begin
+                @(negedge clk) `DMEM.r_Ram[13] = 32'hFFFFFFFF ^ (32'h1 << bitn);
+                step(8'h20, 8'd69, 0, 1, 32'hA5, 1, 8'hA0, "S15 latch with one bit flipped: EPO stays on");
+                step(8'h50, 8'h00, 0, 4, 32'h4A450001, 0, 8'h00, "S15 STATUS still shows the EPO");
+            end
+        end
+
+        // ---- S16: framing -- fragment dropped, long gaps accepted, timeout sized for ./emu ----
         do_reset;
         c16 = crc16(8'h50, 8'h00);
         send_byte(8'h50); send_byte(8'h00);
         // The real timeout is 10 s of simulated time at 25 MHz: fast-forward the
         // live loop counter; the drop-and-resync code itself runs unchanged.
         fast_forward_timeout;
-        expect_silence(BYTE_NS * 30, "S14 no reply to a 2-byte fragment");
-        step(8'h50, 8'h00, 0, 4, 32'h00000000, 0, 8'h00, "S14 STATUS after resync");
-        begin : s14b
+        expect_silence(BYTE_NS * 30, "S16 no reply to a 2-byte fragment");
+        step(8'h50, 8'h00, 0, 4, 32'h00000000, 0, 8'h00, "S16 STATUS after resync");
+        begin : s16b
             reg [31:0] v; reg ok;
             fork
                 begin send_byte(8'h50); send_byte(8'h00); #(BYTE_NS * 4);
                       send_byte(c16[7:0]); send_byte(c16[15:8]); end
                 recv_reply(4, v, ok);
             join
-            check(ok && v === 32'h00000000, "S14 packet with a 4-byte-time gap accepted", v, 0);
+            check(ok && v === 32'h00000000, "S16 packet with a 4-byte-time gap accepted", v, 0);
         end
-        begin : s14c
+        begin : s16c
             reg [31:0] n1, n2, v; reg ok;
             realtime t1, t2;
             real cyc_per_loop, fpga_s;
@@ -459,14 +536,14 @@ module testbench();
             @(negedge clk) begin n2 = `RF.registers[6]; t2 = $realtime; end
             cyc_per_loop = (n1 > n2) ? ((t2 - t1) / CLK_NS) / (n1 - n2) : 0.0;
             fpga_s = n2 * cyc_per_loop / 250.0e6;
-            $display("  S14 inter-byte timeout left: %0d loops x %0.1f cycles = %0.3f s at 250 MHz",
+            $display("  S16 inter-byte timeout left: %0d loops x %0.1f cycles = %0.3f s at 250 MHz",
                      n2, cyc_per_loop, fpga_s);
-            check(n1 > n2 && fpga_s >= 0.5, "S14 inter-byte timeout >= 0.5 s at 250 MHz", n2, 0);
+            check(n1 > n2 && fpga_s >= 0.5, "S16 inter-byte timeout >= 0.5 s at 250 MHz", n2, 0);
             fork
                 begin send_byte(8'h00); send_byte(c16[7:0]); send_byte(c16[15:8]); end
                 recv_reply(4, v, ok);
             join
-            check(ok && v === 32'h00000000, "S14 packet completed after the pause accepted", v, 0);
+            check(ok && v === 32'h00000000, "S16 packet completed after the pause accepted", v, 0);
         end
         // ==== scenarios end ====
 
@@ -485,7 +562,7 @@ module testbench();
         emu_cmd(8'h20, 8'd64,  0, 1, 32'hA5, 1, 8'h20, "R2 32.0 C Hot");
         emu_end;
         // ---- EMU-R3 ----
-        emu_begin("R3 Critical -> EPO latched; reset refused until it cools");
+        emu_begin("R3 Critical -> EPO latched; reset refused until it cools; trip record");
         emu_cmd(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "R3 35.0 C Critical, EPO");
         emu_in(4'h1);
         emu_out(8'hA0, "R3 reset refused while Critical");
@@ -494,7 +571,7 @@ module testbench();
         emu_in(4'h1);
         emu_out(8'h10, "R3 reset accepted");
         emu_in(4'h0);
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h413C0001, 0, 8'h00, "R3 STATUS: 1 EPO trip");
+        emu_cmd(8'h53, 8'h00,  0, 4, 32'h01460001, 0, 8'h00, "R3 TRIP_INFO: over-temperature at 35.0 C");
         emu_end;
         // ---- EMU-R4 ----
         emu_begin("R4 cooling failure: thermal runaway trips the EPO before Warm");
@@ -504,7 +581,7 @@ module testbench();
         emu_in(4'h1);
         emu_out(8'h10, "R4 reset accepted");
         emu_in(4'h0);
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h41360001, 0, 8'h00, "R4 STATUS: 1 EPO trip");
+        emu_cmd(8'h53, 8'h00,  0, 4, 32'h02350001, 0, 8'h00, "R4 TRIP_INFO: runaway at 26.5 C");
         emu_end;
         // ---- EMU-R5 ----
         emu_begin("R5 water leak on P1: EPO at once, reset only when dry");
@@ -515,7 +592,7 @@ module testbench();
         emu_in(4'h1);
         emu_out(8'h00, "R5 reset accepted");
         emu_in(4'h0);
-        emu_cmd(8'h50, 8'h00,  0, 4, 32'h00000001, 0, 8'h00, "R5 STATUS: 1 EPO trip");
+        emu_cmd(8'h53, 8'h00,  0, 4, 32'h04000001, 0, 8'h00, "R5 TRIP_INFO: leak");
         emu_end;
         // ---- EMU-R6 ----
         emu_begin("R6 power = V x I: overload at 80 % of a 32 A feed");
@@ -533,12 +610,24 @@ module testbench();
         emu_cmd(8'h51, 8'h00,  0, 4, 32'hE6000000, 0, 8'h00, "R7 ENERGY 230 Wh");
         emu_end;
         // ---- EMU-R8 ----
-        emu_begin("R8 ECC: a bit flip in the temperature log is corrected");
-        emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 0, 8'h00, "R8 22.0 C");
-        emu_cmd(8'h20, 8'd45,  0, 1, 32'hA5, 0, 8'h00, "R8 22.5 C");
-        emu_cmd(8'h20, 8'd46,  0, 1, 32'hA5, 0, 8'h00, "R8 23.0 C");
-        emu_cmd(8'h31, 8'h06,  0, 1, 32'hA5, 0, 8'h00, "R8 FLIP_TEST entry 6, 1 bit");
-        emu_cmd(8'h30, 8'd1,   0, 4, 32'h002C2D2E, 0, 8'h00, "R8 FETCH_LOG 1: corrected");
+        emu_begin("R8 memory fault, 1 bit: the Critical threshold is corrected, protection intact");
+        emu_cmd(8'h31, 8'h02,  0, 1, 32'hA5, 0, 8'h00, "R8 FLIP_TEST: 1 bit in Critical");
+        emu_cmd(8'h20, 8'd69,  0, 1, 32'hA5, 1, 8'h20, "R8 34.5 C is still Hot");
+        emu_cmd(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "R8 35.0 C is still Critical");
+        emu_cmd(8'h52, 8'h00,  0, 4, 32'h00010000, 0, 8'h00, "R8 COUNTERS: 1 corrected");
+        emu_end;
+        // ---- EMU-R9 ----
+        emu_begin("R9 memory fault, 2 bits: fail-safe EPO until the setting is rewritten");
+        emu_cmd(8'h31, 8'h12,  0, 1, 32'hA5, 0, 8'h00, "R9 FLIP_TEST: 2 bits in Critical");
+        emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "R9 22.0 C: setting unreadable -> EPO");
+        emu_in(4'h1);
+        emu_out(8'h80, "R9 reset refused");
+        emu_in(4'h0);
+        emu_cmd(8'h43, 8'd70,  0, 1, 32'hA5, 0, 8'h00, "R9 SET_CRIT 35.0 C");
+        emu_in(4'h1);
+        emu_out(8'h00, "R9 reset accepted");
+        emu_in(4'h0);
+        emu_cmd(8'h53, 8'h00,  0, 4, 32'h082C0001, 0, 8'h00, "R9 TRIP_INFO: cause config");
         emu_end;
         // ==== emu runs end ====
 

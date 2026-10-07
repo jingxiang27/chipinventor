@@ -2,25 +2,22 @@
 
 Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
 
-## ▶ Status 2026-09-27 (read this first)
+## ▶ Status 2026-10-08 (read this first)
 
-**Engineering is done for both candidate applications; what remains is the vote, evidence, report,
-video and submission.** The remaining work is planned in
-**`docs/superpowers/plans/2026-09-27-stage3-finish.md`**. Deadline **Wed 30 Sep 2026, 23:59 MYT**.
+**Final stage reached (top 10). The team selected RackSentinel; it is now the only application
+in the repo.** The final is a live `./emu` demo on the AWS FPGA plus a pitch; the date and the
+AWS details are not confirmed yet. Firmware changes are still allowed.
 
 | Area | State |
 |---|---|
-| GPIO + UART + GPIO_PADS on the canvas | ✅ exported (`hdl_stage3.v` = IMEM_FLOOD canvas); UART param 0 set on the canvas |
-| Official test firmware | ✅ ROM identical to organizer `firmware.txt`; platform log + waveform in the report |
-| App 1 **KelantanFloodLink** (flood) | ✅ 289 checks, 9/9 mutants, 8 ./emu runs, platform 6 batches passed (screenshots) |
-| App 2 **RackSentinel** (data centre) | ✅ `CoreX/apps/rack_sentinel/`: 380 checks, 15/15 mutants, 8 ./emu runs; platform 8/8 (94 checks, UART param 1 on its canvas); report 7 pages + video script ready |
-| Regression | ✅ `./run_all_tests.sh` 63/63 |
-| ./emu | ✅ `sim/emu_sim.py` replays lines with emu.c semantics; inter-byte timeout 1.0 s @ 250 MHz (both apps) |
-| Report | ✅ flood draft `Reports/Stage3/` 7/7 pages; ⬜ links; ⬜ rack version only if it wins |
-| Video | ✅ flood script `Reports/Stage3/video_script.md`; ⬜ teammates record after the vote |
-| Canvas IMEM_FLOOD | ⬜ one word stale: `32'h004003E8` must be `32'h00BEC337` (timeout fix) |
-| Repo | ✅ `_to_review/` resolved: Stage 2 proof kept in `stage_2/`, rest deleted; ⬜ root README; ⏸ merge/publish deferred (repo stays PRIVATE for now) |
-| Team vote flood vs rack | ⬜ by idea, using `CoreX/apps/rack_sentinel/IDEA.md`, before the video |
+| Application | ✅ **RackSentinel v2** in `CoreX/apps/rack_sentinel/` (`SPEC.md`, `DEMO.md`): ECC now guards the six safety settings and a trip record; latch immune to bit flips; `TRIP_INFO` command |
+| Verification | ✅ `tb_soc_rack` 524 checks, 9 `./emu` runs replayed by `emu.sh --all`; planted bugs: see the 2026-10-08 log entry |
+| Canvas | ✅ 8 Inout Pins `pins_io_0..7` + `GPIO_PIN_SPLIT` (organizer guidance), UART parameter 0; `hdl_stage3.v` is that export (with the test-firmware ROM) |
+| Canvas ROM | ⬜ paste `chipinventor/canvas_blocks/IMEM_DATA_CENTER.v` (v2) into the IMEM block, re-export |
+| Platform evidence | ⬜ v2 not yet run on ChipInventor (9 batches, `tb_platform_rack.v`); `evidence/` holds the v1 runs |
+| Report | ✅ Stage 3 report (v1) submitted; `apps/rack_sentinel/report/` is that version. ⬜ Update only if the final stage asks for one |
+| Open questions for the organizer | ⬜ demo date; FPGA clock (250 MHz assumed: UART `CLK_HZ`, timeout); whether the AWS wrapper wants 8 pins or a bus; whether a new report is needed |
+| Fallback | git tag `rack-v1-verified` = the Stage 3 submission state |
 
 ## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
 
@@ -481,6 +478,25 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   classes, latching EPO (Critical / runaway / leak on P1), V x I overload (`mul`), Wh = E/300 via `mulhu`
   (reciprocal proved exact for all 2^32 inputs), same protocol/CRC/ECC. 380 checks, 15/15 mutants,
   8 ./emu runs (one platform batch each, 1.2-2.6 ms). Vote sheet `IDEA.md`. Regression 63/63.
+
+### 2026-09-28/29 — organizer: one Inout Pin per bit; teammate variant
+
+- Organizer: each Inout Pin block is one physical pin → 8 Inout Pins. The canvas cannot select a
+  bit of a bus and an input takes one wire, so `modules/GPIO_PIN_SPLIT.v` fans out/in. The Inout
+  Pin generates `pin = D ? C : Z` (D = direction, C = value; read from the export).
+- A teammate's data-centre variant was reworked on request (P0 reset, no power factor, no
+  energy); kept only as git tag `teammate-version-final`.
+
+### 2026-10-08 — final stage: single design, RackSentinel v2
+
+- Flood terminal and teammate version removed (history and tags keep them). GPIO_PADS, its
+  canvas wrapper and `patch_hdl_pins.py` retired; every testbench drives eight scalar pins.
+- **RackSentinel v2** (design session of 2026-10-08): thresholds in raw 0.5 C units (one byte,
+  one SET command; STAGE_HIGH and FETCH_LOG removed); the six settings and a 3-byte trip record
+  are SECDED codewords checked on every use (1 flip corrected + scrubbed; 2 flips → setting reads
+  0, fault bit, fail-safe EPO with cause config until rewritten); latch = all ones; EPO pin driven
+  before the record is written; `TRIP_INFO` 0x53. 547 instructions, boot 2,949 cycles.
+- `tb_soc_rack` 16 scenarios + 9 runs, 524 checks; platform runs 1.2–2.7 ms each; mutants 23.
 
 ## Guard rails
 

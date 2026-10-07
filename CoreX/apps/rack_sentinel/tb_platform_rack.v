@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 
 // ChipInventor platform test: RackSentinel. Paste apps/rack_sentinel/hdl_rack.v
-// as the design and this file as the testbench. Runs the 8 self-contained ./emu
+// as the design and this file as the testbench. Runs the 9 self-contained ./emu
 // demonstrations (each from reset, <= 8 reply bytes) and prints the verified
 // ./emu command line for each ("EMU RUN"). GENERATED from tb_soc_rack.v by
 // gen_platform_tb.py -- edit that file instead.
@@ -13,13 +13,13 @@
 
 module testbench();
 
-    // ---- Which emulator runs to execute (1..8) --------------------------
+    // ---- Which emulator runs to execute (1..9) --------------------------
     // The ChipInventor platform stops simulations after ~3 ms of simulated
     // time: run the demos in batches by editing these two lines.
-    // Simulated time per run (ms): R1 1.7, R2 1.9, R3 2.2, R4 2.4, R5 1.2, R6 2.3, R7 2.1, R8 2.6
-    // -- any two neighbours exceed 3 ms, so run one at a time: 1/1, 2/2, ... 8/8.
+    // Simulated time per run (ms): R1 2.0, R2 2.3, R3 2.3, R4 2.7, R5 1.2, R6 2.7, R7 2.5, R8 2.6, R9 2.7
+    // -- run one at a time: FIRST_RUN = LAST_RUN = k, for k = 1 .. 9.
     localparam integer FIRST_RUN = 1;
-    localparam integer LAST_RUN  = 8;
+    localparam integer LAST_RUN  = 9;
 
     localparam integer CLK_NS  = 40;                       // 25 MHz
     localparam integer DIVISOR = 25_000_000 / 115_200;     // 217
@@ -171,7 +171,7 @@ module testbench();
     task emu_in(input [3:0] v);
         begin
             pin_in = v;
-            repeat (3000) @(posedge clk);
+            repeat (1000) @(posedge clk);          // > 2 sync flops + one poll of check_inputs
             emu_args = {emu_args, " -i 0x", HX(v, 2)};
         end
     endtask
@@ -221,7 +221,7 @@ module testbench();
             rst = 1'b1; pin_in = 4'h0; rx = 1'b1;
             repeat (4) @(posedge clk);
             @(negedge clk) rst = 1'b0;
-            repeat (DIVISOR * 2) @(posedge clk);    // boot: DATADIR + state init
+            repeat (DIVISOR * 16) @(posedge clk);   // boot: DATADIR, state, six default codewords
         end
     endtask
 
@@ -270,7 +270,7 @@ module testbench();
             emu_end;
         end
         if (FIRST_RUN <= 3 && 3 <= LAST_RUN) begin
-            emu_begin("R3 Critical -> EPO latched; reset refused until it cools");
+            emu_begin("R3 Critical -> EPO latched; reset refused until it cools; trip record");
             emu_cmd(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "R3 35.0 C Critical, EPO");
             emu_in(4'h1);
             emu_out(8'hA0, "R3 reset refused while Critical");
@@ -279,7 +279,7 @@ module testbench();
             emu_in(4'h1);
             emu_out(8'h10, "R3 reset accepted");
             emu_in(4'h0);
-            emu_cmd(8'h50, 8'h00,  0, 4, 32'h413C0001, 0, 8'h00, "R3 STATUS: 1 EPO trip");
+            emu_cmd(8'h53, 8'h00,  0, 4, 32'h01460001, 0, 8'h00, "R3 TRIP_INFO: over-temperature at 35.0 C");
             emu_end;
         end
         if (FIRST_RUN <= 4 && 4 <= LAST_RUN) begin
@@ -290,7 +290,7 @@ module testbench();
             emu_in(4'h1);
             emu_out(8'h10, "R4 reset accepted");
             emu_in(4'h0);
-            emu_cmd(8'h50, 8'h00,  0, 4, 32'h41360001, 0, 8'h00, "R4 STATUS: 1 EPO trip");
+            emu_cmd(8'h53, 8'h00,  0, 4, 32'h02350001, 0, 8'h00, "R4 TRIP_INFO: runaway at 26.5 C");
             emu_end;
         end
         if (FIRST_RUN <= 5 && 5 <= LAST_RUN) begin
@@ -302,7 +302,7 @@ module testbench();
             emu_in(4'h1);
             emu_out(8'h00, "R5 reset accepted");
             emu_in(4'h0);
-            emu_cmd(8'h50, 8'h00,  0, 4, 32'h00000001, 0, 8'h00, "R5 STATUS: 1 EPO trip");
+            emu_cmd(8'h53, 8'h00,  0, 4, 32'h04000001, 0, 8'h00, "R5 TRIP_INFO: leak");
             emu_end;
         end
         if (FIRST_RUN <= 6 && 6 <= LAST_RUN) begin
@@ -323,12 +323,25 @@ module testbench();
             emu_end;
         end
         if (FIRST_RUN <= 8 && 8 <= LAST_RUN) begin
-            emu_begin("R8 ECC: a bit flip in the temperature log is corrected");
-            emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 0, 8'h00, "R8 22.0 C");
-            emu_cmd(8'h20, 8'd45,  0, 1, 32'hA5, 0, 8'h00, "R8 22.5 C");
-            emu_cmd(8'h20, 8'd46,  0, 1, 32'hA5, 0, 8'h00, "R8 23.0 C");
-            emu_cmd(8'h31, 8'h06,  0, 1, 32'hA5, 0, 8'h00, "R8 FLIP_TEST entry 6, 1 bit");
-            emu_cmd(8'h30, 8'd1,   0, 4, 32'h002C2D2E, 0, 8'h00, "R8 FETCH_LOG 1: corrected");
+            emu_begin("R8 memory fault, 1 bit: the Critical threshold is corrected, protection intact");
+            emu_cmd(8'h31, 8'h02,  0, 1, 32'hA5, 0, 8'h00, "R8 FLIP_TEST: 1 bit in Critical");
+            emu_cmd(8'h20, 8'd69,  0, 1, 32'hA5, 1, 8'h20, "R8 34.5 C is still Hot");
+            emu_cmd(8'h20, 8'd70,  0, 1, 32'hA5, 1, 8'hA0, "R8 35.0 C is still Critical");
+            emu_cmd(8'h52, 8'h00,  0, 4, 32'h00010000, 0, 8'h00, "R8 COUNTERS: 1 corrected");
+            emu_end;
+        end
+        if (FIRST_RUN <= 9 && 9 <= LAST_RUN) begin
+            emu_begin("R9 memory fault, 2 bits: fail-safe EPO until the setting is rewritten");
+            emu_cmd(8'h31, 8'h12,  0, 1, 32'hA5, 0, 8'h00, "R9 FLIP_TEST: 2 bits in Critical");
+            emu_cmd(8'h20, 8'd44,  0, 1, 32'hA5, 1, 8'h80, "R9 22.0 C: setting unreadable -> EPO");
+            emu_in(4'h1);
+            emu_out(8'h80, "R9 reset refused");
+            emu_in(4'h0);
+            emu_cmd(8'h43, 8'd70,  0, 1, 32'hA5, 0, 8'h00, "R9 SET_CRIT 35.0 C");
+            emu_in(4'h1);
+            emu_out(8'h00, "R9 reset accepted");
+            emu_in(4'h0);
+            emu_cmd(8'h53, 8'h00,  0, 4, 32'h082C0001, 0, 8'h00, "R9 TRIP_INFO: cause config");
             emu_end;
         end
         // ==== emu runs end ====

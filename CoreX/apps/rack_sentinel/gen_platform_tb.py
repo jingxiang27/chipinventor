@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Derive tb_platform_rack.v (ChipInventor platform, one pasteable file) from
-tb_soc_rack.v: same framework and the same 8 ./emu runs, scenarios removed,
+tb_soc_rack.v: same framework and the same 9 ./emu runs, scenarios removed,
 each run guarded by FIRST_RUN/LAST_RUN so the platform's ~3 ms simulation limit
 can be met in batches. Run after editing tb_soc_rack.v; the regression checks
 the committed file is up to date."""
@@ -14,7 +14,7 @@ src = (HERE / "tb_soc_rack.v").read_text()
 header = """`timescale 1ns / 1ps
 
 // ChipInventor platform test: RackSentinel. Paste apps/rack_sentinel/hdl_rack.v
-// as the design and this file as the testbench. Runs the 8 self-contained ./emu
+// as the design and this file as the testbench. Runs the 9 self-contained ./emu
 // demonstrations (each from reset, <= 8 reply bytes) and prints the verified
 // ./emu command line for each ("EMU RUN"). GENERATED from tb_soc_rack.v by
 // gen_platform_tb.py -- edit that file instead.
@@ -22,12 +22,12 @@ header = """`timescale 1ns / 1ps
 body = src[src.index("// Canvas instance names"):]
 body = body.replace("module testbench();\n", """module testbench();
 
-    // ---- Which emulator runs to execute (1..8) --------------------------
+    // ---- Which emulator runs to execute (1..9) --------------------------
     // The ChipInventor platform stops simulations after ~3 ms of simulated
     // time: run the demos in batches by editing these two lines.
     // Simulated time per run (ms): @RUN_TIMES@
     localparam integer FIRST_RUN = 1;
-    localparam integer LAST_RUN  = 8;
+    localparam integer LAST_RUN  = 9;
 """, 1)
 # drop the scenarios
 a = body.index("        // ==== scenarios begin ====")

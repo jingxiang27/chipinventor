@@ -1,7 +1,10 @@
 # RackSentinel -- data-centre rack thermal and power guardian (RVBL-2: RV32I + Zmmul + Xicrc)
 # Spec: CoreX/apps/rack_sentinel/SPEC.md
-# Same packet protocol as the flood terminal: [CMD][DATA][CRC_LO][CRC_HI], CRC-16-CCITT via crcb.
+# Packets: [CMD][DATA][CRC_LO][CRC_HI], CRC-16-CCITT via crcb.
 # Temperature classes from ASHRAE (rack inlet): Warm >= 27.0 C, Hot >= 32.0 C, Critical >= 35.0 C.
+# Every safety setting is stored as a SECDED codeword and checked on each use:
+# one flipped bit is corrected, two trip the EPO (fail safe). Each EPO trip
+# leaves a protected record of its cause.
 
 .macro crcb rd, rs1, rs2
     .insn r 0x33, 0, 0x40, \rd, \rs1, \rs2
@@ -29,51 +32,60 @@
 .equ PIN_RESET,          0x01
 .equ PIN_LEAK,           0x02
 
-# State in DMEM (offsets from s11); all cleared at boot
-.equ ST_THR_WARM,        0x00        # thresholds in 0.1 C
-.equ ST_THR_HOT,         0x04
-.equ ST_THR_CRIT,        0x08
-.equ ST_RISE_LIMIT,      0x0C        # raw units (0.5 C); 0 = off
-.equ ST_STAGE,           0x10
-.equ ST_STAGE_PENDING,   0x14
-.equ ST_LATEST_TEMP,     0x18        # raw (0 = none yet)
-.equ ST_CLASS,           0x1C        # 0 Normal, 1 Warm, 2 Hot, 3 Critical
-.equ ST_RAPID,           0x20        # thermal runaway on the latest reading
-.equ ST_EPO,             0x24        # emergency power-off latched
-.equ ST_GOT_TEMP,        0x28
-.equ ST_CRC_REJECTS,     0x2C
-.equ ST_ECC_CORR,        0x30
-.equ ST_ECC_UNCORR,      0x34
-.equ ST_LOG_HEAD,        0x38
-.equ ST_VOLTAGE,         0x3C        # volts
-.equ ST_LOG,             0x40        # 8 words: ECC codewords of temperature raws
-.equ ST_BTN_PREV,        0x60
-.equ ST_LATEST_CURRENT,  0x64        # raw, 0.2 A units
-.equ ST_OVERLOAD,        0x68
-.equ ST_POWER_LIMIT,     0x6C        # 100 W units
-.equ ST_ENERGY,          0x70        # 0.2 W-minutes (one CURRENT reading per minute)
-.equ ST_EPO_TRIPS,       0x74
-.equ ST_WORDS,           30
+# Protected words (SECDED codewords, one byte each), indexed 0..8
+.equ CFG_WARM,           0           # thresholds in raw units (0.5 C)
+.equ CFG_HOT,            1
+.equ CFG_CRIT,           2
+.equ CFG_RISE,           3           # runaway limit, raw units; 0 = off
+.equ CFG_VOLT,           4           # volts
+.equ CFG_PLIMIT,         5           # power limit, 100 W units
+.equ CFG_REC_CAUSE,      6           # trip record: cause, temperature, current
+.equ CFG_REC_TEMP,       7
+.equ CFG_REC_CUR,        8
+.equ CFG_LAST,           8
+.equ CFG_SETTINGS_MASK,  0x3F        # fault bits of the six settings
 
-.equ DEF_WARM,           270         # 27.0 C: top of ASHRAE recommended range
-.equ DEF_HOT,            320         # 32.0 C: ASHRAE A1 allowable maximum
-.equ DEF_CRIT,           350         # 35.0 C: ASHRAE A2 allowable maximum
+# Trip causes (bit mask)
+.equ CAUSE_TEMP,         0x01        # Critical temperature
+.equ CAUSE_RUNAWAY,      0x02        # thermal runaway
+.equ CAUSE_LEAK,         0x04        # water leak
+.equ CAUSE_CONFIG,       0x08        # uncorrectable setting
+
+# State in DMEM (offsets from s11); all cleared at boot
+.equ ST_CFG,             0x00        # 9 protected words
+.equ ST_CFG_FAULT,       0x24        # bit k = protected word k is uncorrectable
+.equ ST_LATEST_TEMP,     0x28        # raw (0 = none yet)
+.equ ST_CLASS,           0x2C        # 0 Normal, 1 Warm, 2 Hot, 3 Critical
+.equ ST_RAPID,           0x30        # thermal runaway on the latest reading
+.equ ST_EPO,             0x34        # 0 = off; latched = all ones (any non-zero counts)
+.equ ST_GOT_TEMP,        0x38
+.equ ST_CRC_REJECTS,     0x3C
+.equ ST_ECC_CORR,        0x40
+.equ ST_ECC_UNCORR,      0x44
+.equ ST_BTN_PREV,        0x48
+.equ ST_LATEST_CURRENT,  0x4C        # raw, 0.2 A units
+.equ ST_OVERLOAD,        0x50
+.equ ST_ENERGY,          0x54        # 0.2 W-minutes (one CURRENT reading per minute)
+.equ ST_EPO_TRIPS,       0x58
+.equ ST_WORDS,           23
+
+.equ DEF_WARM,           54          # 27.0 C: top of ASHRAE recommended range
+.equ DEF_HOT,            64          # 32.0 C: ASHRAE A1 allowable maximum
+.equ DEF_CRIT,           70          # 35.0 C: ASHRAE A2 allowable maximum
 .equ DEF_RISE,           4           # 2.0 C per reading = cooling failure
 .equ DEF_VOLTAGE,        230
 .equ DEF_POWER_LIMIT,    59          # 5.9 kW = 80 % of a 32 A / 230 V feed
 .equ POWER_UNITS_PER_100W, 500       # power is kept in 0.2 W units (V x 0.2 A)
 .equ WH_RECIP,           0xDA740DA8  # ceil(2^40 / 300): Wh = mulhu(E, WH_RECIP) >> 8 = E / 300
 .equ WH_SHIFT,           8           # (proved exact for every 32-bit E)
-# Inter-byte timeout, as in the flood terminal: ./emu sleeps 50 ms before every
-# AXI access, so -t4 bytes arrive >= 100 ms apart. 12,500,992 loops x 20 cycles
-# = 1.0 s at the FPGA's 250 MHz (10 s at 25 MHz); a single lui.
+# Inter-byte timeout: ./emu sleeps 50 ms before every AXI access, so -t4 bytes
+# arrive >= 100 ms apart. 12,500,992 loops x 20 cycles = 1.0 s at the FPGA's
+# 250 MHz (10 s at 25 MHz); a single lui.
 .equ RX_TIMEOUT_LOOPS,   0x00BEC000
 
 .equ CMD_TEMP,           0x20
 .equ CMD_CURRENT,        0x21
-.equ CMD_FETCH_LOG,      0x30
 .equ CMD_FLIP_TEST,      0x31
-.equ CMD_STAGE_HIGH,     0x40
 .equ CMD_SET_WARM,       0x41
 .equ CMD_SET_HOT,        0x42
 .equ CMD_SET_CRIT,       0x43
@@ -83,6 +95,7 @@
 .equ CMD_STATUS,         0x50
 .equ CMD_ENERGY,         0x51
 .equ CMD_COUNTERS,       0x52
+.equ CMD_TRIP_INFO,      0x53
 
 .equ REPLY_OK,           0xA5
 .equ REPLY_BADCRC,       0x5A
@@ -100,7 +113,7 @@ _start:
     sw   t0, GPIO_DATADIR(s0)
     sw   zero, GPIO_DATAOUT(s0)
 
-    /* Clear all state; an all-zero log word is encode(0x00) = "no reading" */
+    /* Clear all state; an all-zero protected word is encode(0x00) */
     mv   t0, s11
     li   t1, ST_WORDS
 _boot_clear:
@@ -109,18 +122,25 @@ _boot_clear:
     addi t1, t1, -1
     bnez t1, _boot_clear
 
-    li   t0, DEF_WARM
-    sw   t0, ST_THR_WARM(s11)
-    li   t0, DEF_HOT
-    sw   t0, ST_THR_HOT(s11)
-    li   t0, DEF_CRIT
-    sw   t0, ST_THR_CRIT(s11)
-    li   t0, DEF_RISE
-    sw   t0, ST_RISE_LIMIT(s11)
-    li   t0, DEF_VOLTAGE
-    sw   t0, ST_VOLTAGE(s11)
-    li   t0, DEF_POWER_LIMIT
-    sw   t0, ST_POWER_LIMIT(s11)
+    /* Default settings, stored as codewords */
+    li   a0, CFG_WARM
+    li   a1, DEF_WARM
+    jal  ra, cfg_set
+    li   a0, CFG_HOT
+    li   a1, DEF_HOT
+    jal  ra, cfg_set
+    li   a0, CFG_CRIT
+    li   a1, DEF_CRIT
+    jal  ra, cfg_set
+    li   a0, CFG_RISE
+    li   a1, DEF_RISE
+    jal  ra, cfg_set
+    li   a0, CFG_VOLT
+    li   a1, DEF_VOLTAGE
+    jal  ra, cfg_set
+    li   a0, CFG_PLIMIT
+    li   a1, DEF_POWER_LIMIT
+    jal  ra, cfg_set
 
 /* ---------------------------------------------------------------- packets */
 main_loop:
@@ -147,12 +167,8 @@ main_loop:
     beq  s2, t0, cmd_temp
     li   t0, CMD_CURRENT
     beq  s2, t0, cmd_current
-    li   t0, CMD_FETCH_LOG
-    beq  s2, t0, cmd_fetch
     li   t0, CMD_FLIP_TEST
     beq  s2, t0, cmd_flip
-    li   t0, CMD_STAGE_HIGH
-    beq  s2, t0, cmd_stage
     li   t0, CMD_SET_WARM
     beq  s2, t0, cmd_set_warm
     li   t0, CMD_SET_HOT
@@ -171,6 +187,8 @@ main_loop:
     beq  s2, t0, cmd_energy
     li   t0, CMD_COUNTERS
     beq  s2, t0, cmd_counters
+    li   t0, CMD_TRIP_INFO
+    beq  s2, t0, cmd_trip_info
     j    reply_invalid
 
 reply_ok:
@@ -200,57 +218,62 @@ cmd_temp:
     li   t0, 255
     beq  s3, t0, reply_invalid       # raw 255 reserved ("sensor fault")
 
-    /* calibration: temperature in 0.1 C = 5 x raw (0.5 C steps) */
-    li   t0, 5
-    mul  t1, s3, t0
+    /* All four temperature settings are read (and so checked) on every reading */
+    li   a0, CFG_WARM
+    jal  ra, cfg_get
+    mv   s5, a0
+    li   a0, CFG_HOT
+    jal  ra, cfg_get
+    mv   a6, a0
+    li   a0, CFG_CRIT
+    jal  ra, cfg_get
+    mv   a7, a0
+    li   a0, CFG_RISE
+    jal  ra, cfg_get
+    mv   t3, a0
 
-    /* class: highest threshold with temperature >= threshold */
+    /* class: highest threshold with temperature >= threshold (raw units) */
     li   t2, 0
-    lw   t0, ST_THR_WARM(s11)
-    blt  t1, t0, _tp_class_done
+    bltu s3, s5, _tp_class_done
     li   t2, 1
-    lw   t0, ST_THR_HOT(s11)
-    blt  t1, t0, _tp_class_done
+    bltu s3, a6, _tp_class_done
     li   t2, 2
-    lw   t0, ST_THR_CRIT(s11)
-    blt  t1, t0, _tp_class_done
+    bltu s3, a7, _tp_class_done
     li   t2, 3
 _tp_class_done:
     sw   t2, ST_CLASS(s11)
 
     /* thermal runaway: raw - previous raw >= limit (limit 0 = off) */
-    li   t3, 0
+    li   a5, 0
     lw   t0, ST_LATEST_TEMP(s11)
     beqz t0, _tp_rapid_done          # no previous reading
-    lw   t4, ST_RISE_LIMIT(s11)
-    beqz t4, _tp_rapid_done
+    beqz t3, _tp_rapid_done
     sub  t0, s3, t0
-    blt  t0, t4, _tp_rapid_done      # signed: cooling is never a runaway
-    li   t3, 1
+    blt  t0, t3, _tp_rapid_done      # signed: cooling is never a runaway
+    li   a5, 1
 _tp_rapid_done:
-    sw   t3, ST_RAPID(s11)
+    sw   a5, ST_RAPID(s11)
     sw   s3, ST_LATEST_TEMP(s11)
     li   t0, 1
     sw   t0, ST_GOT_TEMP(s11)
 
-    /* EPO on Critical or thermal runaway (latches; see check_inputs) */
+    /* EPO causes: Critical, runaway, or a setting that could not be trusted */
+    li   a0, 0
     li   t0, 3
-    beq  t2, t0, _tp_trip
-    beqz t3, _tp_log
-_tp_trip:
+    bne  t2, t0, _tp_c_runaway
+    ori  a0, a0, CAUSE_TEMP
+_tp_c_runaway:
+    beqz a5, _tp_c_config
+    ori  a0, a0, CAUSE_RUNAWAY
+_tp_c_config:
+    lw   t0, ST_CFG_FAULT(s11)
+    andi t0, t0, CFG_SETTINGS_MASK
+    beqz t0, _tp_c_done
+    ori  a0, a0, CAUSE_CONFIG
+_tp_c_done:
+    beqz a0, _tp_out
     jal  ra, epo_trip
-
-    /* log: store encode(raw) at head, advance (8 entries, circular) */
-_tp_log:
-    mv   a0, s3
-    jal  ra, ecc_encode
-    lw   t0, ST_LOG_HEAD(s11)
-    slli t1, t0, 2
-    add  t1, t1, s11
-    sw   a0, ST_LOG(t1)
-    addi t0, t0, 1
-    andi t0, t0, 7
-    sw   t0, ST_LOG_HEAD(s11)
+_tp_out:
     jal  ra, update_outputs
     j    reply_ok
 
@@ -261,8 +284,13 @@ cmd_current:
     li   t0, 255
     beq  s3, t0, reply_invalid       # 255 reserved ("sensor fault"); 0 A is valid
     sw   s3, ST_LATEST_CURRENT(s11)
-    lw   t0, ST_VOLTAGE(s11)
-    mul  t1, s3, t0                  # power, 0.2 W units
+    li   a0, CFG_VOLT
+    jal  ra, cfg_get
+    mv   s5, a0
+    li   a0, CFG_PLIMIT
+    jal  ra, cfg_get
+    mv   a6, a0
+    mul  t1, s3, s5                  # power, 0.2 W units
 
     lw   t2, ST_ENERGY(s11)
     add  t3, t2, t1
@@ -271,147 +299,110 @@ cmd_current:
 _cu_energy_ok:
     sw   t3, ST_ENERGY(s11)
 
-    lw   t4, ST_POWER_LIMIT(s11)
     li   t5, POWER_UNITS_PER_100W
-    mul  t4, t4, t5                  # limit, 0.2 W units
+    mul  t4, a6, t5                  # limit, 0.2 W units
     sltu t0, t1, t4
     xori t0, t0, 1                   # 1 = power >= limit
     sw   t0, ST_OVERLOAD(s11)
+
+    lw   t0, ST_CFG_FAULT(s11)
+    andi t0, t0, CFG_SETTINGS_MASK
+    beqz t0, _cu_out
+    li   a0, CAUSE_CONFIG
+    jal  ra, epo_trip
+_cu_out:
     jal  ra, update_outputs
     j    reply_ok
 
 /* ---------------------------------------------------------------- settings */
 cmd_set_rise:
-    sw   s3, ST_RISE_LIMIT(s11)
-    j    reply_ok
+    li   a0, CFG_RISE
+    j    _set_store
 
 cmd_set_voltage:
     li   t0, 180
     bltu s3, t0, reply_invalid       # 180..254 V
     li   t0, 255
     beq  s3, t0, reply_invalid
-    sw   s3, ST_VOLTAGE(s11)
-    j    reply_ok
+    li   a0, CFG_VOLT
+    j    _set_store
 
 cmd_set_power_limit:
     beqz s3, reply_invalid           # 1..254 x 100 W
     li   t0, 255
     beq  s3, t0, reply_invalid
-    sw   s3, ST_POWER_LIMIT(s11)
+    li   a0, CFG_PLIMIT
+_set_store:
+    mv   a1, s3
+    jal  ra, cfg_set
     j    reply_ok
 
-/* ---------------------------------------------------------------- FETCH_LOG */
-cmd_fetch:
-    li   t0, 1
-    bltu t0, s3, reply_invalid       # data must be 0 or 1
-    slli s5, s3, 2                   # first entry: 0 or 4
-    addi s6, s5, 4
-_fe_loop:
-    lw   t0, ST_LOG_HEAD(s11)        # head = oldest entry
-    add  t0, t0, s5
-    andi t0, t0, 7
-    slli t0, t0, 2
-    add  s7, t0, s11
-    lw   a0, ST_LOG(s7)
-    jal  ra, ecc_decode              # a0 = byte, a1 = 0/1/2
-    beqz a1, _fe_send
-    li   t0, 1
-    bne  a1, t0, _fe_uncorr
-    lw   t0, ST_ECC_CORR(s11)        # corrected: count (sat 255), scrub
-    li   t1, 255
-    bgeu t0, t1, _fe_scrub
-    addi t0, t0, 1
-    sw   t0, ST_ECC_CORR(s11)
-    j    _fe_scrub
-_fe_uncorr:
-    lw   t0, ST_ECC_UNCORR(s11)      # uncorrectable: count (sat 255), flag 0xFF
-    li   t1, 255
-    bgeu t0, t1, _fe_flag
-    addi t0, t0, 1
-    sw   t0, ST_ECC_UNCORR(s11)
-_fe_flag:
-    li   a0, 0xFF
-_fe_scrub:
-    mv   s2, a0                      # rewrite the word so it is not counted twice
-    jal  ra, ecc_encode
-    sw   a0, ST_LOG(s7)
-    mv   a0, s2
-_fe_send:
-    jal  ra, tx_byte
-    addi s5, s5, 1
-    bne  s5, s6, _fe_loop
-    j    main_loop
+cmd_set_warm:
+    li   s5, CFG_WARM
+    j    set_threshold
+cmd_set_hot:
+    li   s5, CFG_HOT
+    j    set_threshold
+cmd_set_crit:
+    li   s5, CFG_CRIT
+    # fall through
+
+# set_threshold: s5 = which threshold; commit DATA (raw, 1..254) only if
+# Warm < Hot < Critical still holds with it.
+set_threshold:
+    beqz s3, reply_invalid
+    li   t0, 255
+    beq  s3, t0, reply_invalid
+    mv   a6, s3                      # a6 = Warm candidate
+    li   t0, CFG_WARM
+    beq  s5, t0, _st_hot
+    li   a0, CFG_WARM
+    jal  ra, cfg_get
+    mv   a6, a0
+_st_hot:
+    mv   a7, s3                      # a7 = Hot candidate
+    li   t0, CFG_HOT
+    beq  s5, t0, _st_crit
+    li   a0, CFG_HOT
+    jal  ra, cfg_get
+    mv   a7, a0
+_st_crit:
+    mv   t3, s3                      # t3 = Critical candidate
+    li   t0, CFG_CRIT
+    beq  s5, t0, _st_check
+    li   a0, CFG_CRIT
+    jal  ra, cfg_get
+    mv   t3, a0
+_st_check:
+    bgeu a6, a7, reply_invalid       # strict order: Warm < Hot < Critical
+    bgeu a7, t3, reply_invalid
+    mv   a0, s5
+    j    _set_store
 
 /* ---------------------------------------------------------------- FLIP_TEST */
+# Built-in self-test of the protection: DATA bits 3:0 = protected word (0..8),
+# bit 4 = flip two bits instead of one, bits 7:5 = 0.
 cmd_flip:
-    andi t0, s3, 0xF0
+    andi t0, s3, 0xE0
     bnez t0, reply_invalid
-    lw   t0, ST_LOG_HEAD(s11)
-    andi t1, s3, 7
-    add  t0, t0, t1
-    andi t0, t0, 7
-    slli t0, t0, 2
-    add  t0, t0, s11
-    lw   t1, ST_LOG(t0)
+    andi t1, s3, 0x0F
+    li   t0, CFG_LAST
+    bltu t0, t1, reply_invalid
+    slli t1, t1, 2
+    add  t0, t1, s11
+    lw   t1, ST_CFG(t0)
     li   t2, 0x40                    # position 6 (d2)
-    andi t3, s3, 8
+    andi t3, s3, 0x10
     beqz t3, _fl_apply
     li   t2, 0x840                   # positions 6 and 11 (d2, d6)
 _fl_apply:
     xor  t1, t1, t2
-    sw   t1, ST_LOG(t0)
-    j    reply_ok
-
-/* ---------------------------------------------------------------- thresholds */
-cmd_stage:
-    slli t0, s3, 8
-    sw   t0, ST_STAGE(s11)
-    li   t0, 1
-    sw   t0, ST_STAGE_PENDING(s11)
-    j    reply_ok
-
-cmd_set_warm:
-    li   s5, ST_THR_WARM
-    j    set_threshold
-cmd_set_hot:
-    li   s5, ST_THR_HOT
-    j    set_threshold
-cmd_set_crit:
-    li   s5, ST_THR_CRIT
-    # fall through
-
-# set_threshold: s5 = offset of the threshold; commit (stage | DATA) only if
-# Warm < Hot < Critical still holds. The stage is consumed either way.
-set_threshold:
-    lw   t0, ST_STAGE_PENDING(s11)
-    sw   zero, ST_STAGE_PENDING(s11)
-    beqz t0, reply_invalid
-    lw   t0, ST_STAGE(s11)
-    or   t0, t0, s3                  # candidate value (0.1 C)
-    lw   t1, ST_THR_WARM(s11)
-    lw   t2, ST_THR_HOT(s11)
-    lw   t3, ST_THR_CRIT(s11)
-    li   t4, ST_THR_WARM
-    bne  s5, t4, _set_h
-    mv   t1, t0
-_set_h:
-    li   t4, ST_THR_HOT
-    bne  s5, t4, _set_c
-    mv   t2, t0
-_set_c:
-    li   t4, ST_THR_CRIT
-    bne  s5, t4, _set_check
-    mv   t3, t0
-_set_check:
-    bge  t1, t2, reply_invalid       # strict order: Warm < Hot < Critical
-    bge  t2, t3, reply_invalid
-    add  t4, s11, s5
-    sw   t0, 0(t4)
+    sw   t1, ST_CFG(t0)
     j    reply_ok
 
 /* ---------------------------------------------------------------- STATUS */
 # [flags][temperature raw][current raw][EPO trips]; flags: bits 1:0 class,
-# 2 overload, 3 EPO latched, 4 leak now, 5 runaway, 6 temperature received, 7 stage pending
+# 2 overload, 3 EPO latched, 4 leak now, 5 runaway, 6 temperature received, 7 config fault
 cmd_status:
     bnez s3, reply_invalid
     lw   t0, ST_CLASS(s11)
@@ -419,6 +410,7 @@ cmd_status:
     slli t1, t1, 2
     or   t0, t0, t1
     lw   t1, ST_EPO(s11)
+    sltu t1, zero, t1                # any non-zero value = latched
     slli t1, t1, 3
     or   t0, t0, t1
     lw   t1, GPIO_DATAIN(s0)
@@ -431,7 +423,9 @@ cmd_status:
     lw   t1, ST_GOT_TEMP(s11)
     slli t1, t1, 6
     or   t0, t0, t1
-    lw   t1, ST_STAGE_PENDING(s11)
+    lw   t1, ST_CFG_FAULT(s11)
+    andi t1, t1, CFG_SETTINGS_MASK
+    sltu t1, zero, t1
     slli t1, t1, 7
     or   a0, t0, t1
     jal  ra, tx_byte
@@ -439,6 +433,27 @@ cmd_status:
     jal  ra, tx_byte
     lw   a0, ST_LATEST_CURRENT(s11)
     jal  ra, tx_byte
+    lw   a0, ST_EPO_TRIPS(s11)
+    jal  ra, tx_byte
+    j    main_loop
+
+/* ---------------------------------------------------------------- TRIP_INFO */
+# [cause][temperature raw][current raw][EPO trips] of the trip that latched the
+# EPO (kept after a reset, until the next trip). An unreadable byte is 0xFF.
+cmd_trip_info:
+    bnez s3, reply_invalid
+    li   s5, CFG_REC_CAUSE
+_ti_loop:
+    mv   a0, s5
+    jal  ra, cfg_get
+    li   t0, 2
+    bne  a1, t0, _ti_send
+    li   a0, 0xFF
+_ti_send:
+    jal  ra, tx_byte
+    addi s5, s5, 1
+    li   t0, CFG_LAST
+    bgeu t0, s5, _ti_loop
     lw   a0, ST_EPO_TRIPS(s11)
     jal  ra, tx_byte
     j    main_loop
@@ -519,18 +534,102 @@ tx_byte:
     sw   t0, UART_CONTROL(s1)
     ret
 
+/* ---------------------------------------------------------------- protected words */
+# cfg_get: a0 = index -> a0 = value, a1 = 0 clean / 1 corrected / 2 uncorrectable.
+# A single error is corrected and the word rewritten (scrubbed). An
+# uncorrectable word reads as 0 and sets its fault bit (counted once).
+# Uses s6, s7, s8, a2, a3, a5, t0, t1, t4, t5, t6.
+cfg_get:
+    mv   s7, ra
+    mv   s6, a0
+    slli t0, a0, 2
+    add  t0, t0, s11
+    lw   a0, ST_CFG(t0)
+    jal  ra, ecc_decode
+    beqz a1, _cg_ret
+    li   t0, 1
+    bne  a1, t0, _cg_bad
+    lw   t0, ST_ECC_CORR(s11)        # corrected: count (sat 255), scrub
+    li   t1, 255
+    bgeu t0, t1, _cg_scrub
+    addi t0, t0, 1
+    sw   t0, ST_ECC_CORR(s11)
+_cg_scrub:
+    mv   a5, a0
+    jal  ra, ecc_encode
+    slli t0, s6, 2
+    add  t0, t0, s11
+    sw   a0, ST_CFG(t0)
+    mv   a0, a5
+    li   a1, 1
+    j    _cg_ret
+_cg_bad:
+    li   a0, 0                       # fail-safe value
+    li   t0, 1
+    sll  t0, t0, s6
+    lw   t1, ST_CFG_FAULT(s11)
+    and  t4, t1, t0
+    bnez t4, _cg_ret                 # already known: not counted twice
+    or   t1, t1, t0
+    sw   t1, ST_CFG_FAULT(s11)
+    lw   t0, ST_ECC_UNCORR(s11)
+    li   t1, 255
+    bgeu t0, t1, _cg_ret
+    addi t0, t0, 1
+    sw   t0, ST_ECC_UNCORR(s11)
+_cg_ret:
+    mv   ra, s7
+    ret
+
+# cfg_set: a0 = index, a1 = value: store encode(value), clear the fault bit.
+# Uses s6, s7, s8, a2, a3, t0, t1, t5, t6.
+cfg_set:
+    mv   s7, ra
+    mv   s6, a0
+    mv   a0, a1
+    jal  ra, ecc_encode
+    slli t0, s6, 2
+    add  t0, t0, s11
+    sw   a0, ST_CFG(t0)
+    li   t0, 1
+    sll  t0, t0, s6
+    xori t0, t0, -1
+    lw   t1, ST_CFG_FAULT(s11)
+    and  t1, t1, t0
+    sw   t1, ST_CFG_FAULT(s11)
+    mv   ra, s7
+    ret
+
 /* ---------------------------------------------------------------- outputs */
-# epo_trip: latch the EPO; count a new trip (sat 255)   (leaf, uses t0, t1)
+# epo_trip: a0 = cause. If the EPO is not latched yet: latch it (all ones, so
+# no bit flip can unlatch it), drive the EPO pin at once, count the trip
+# (sat 255) and then write the protected trip record. Uses a6, a7 and everything cfg_set uses.
 epo_trip:
     lw   t0, ST_EPO(s11)
     bnez t0, _et_ret
-    li   t0, 1
+    mv   a6, ra
+    mv   a7, a0
+    li   t0, -1
     sw   t0, ST_EPO(s11)
+    lw   t0, GPIO_DATAOUT(s0)        # cut power first; the record comes after
+    ori  t0, t0, PIN_EPO
+    sw   t0, GPIO_DATAOUT(s0)
     lw   t0, ST_EPO_TRIPS(s11)
     li   t1, 255
-    bgeu t0, t1, _et_ret
+    bgeu t0, t1, _et_record
     addi t0, t0, 1
     sw   t0, ST_EPO_TRIPS(s11)
+_et_record:
+    li   a0, CFG_REC_CAUSE
+    mv   a1, a7
+    jal  ra, cfg_set
+    li   a0, CFG_REC_TEMP
+    lw   a1, ST_LATEST_TEMP(s11)
+    jal  ra, cfg_set
+    li   a0, CFG_REC_CUR
+    lw   a1, ST_LATEST_CURRENT(s11)
+    jal  ra, cfg_set
+    mv   ra, a6
 _et_ret:
     ret
 
@@ -557,14 +656,16 @@ _uo_write:
 
 # check_inputs: a leak on P1 trips the EPO at once. A NEW press of P0 (edge,
 # so a held or stuck button never acts) clears a latched EPO only when every
-# cause is gone: not Critical, no runaway on the latest reading, no leak.
+# cause is gone: not Critical, no runaway on the latest reading, no leak, and
+# no setting in fault.
 check_inputs:
     mv   s9, ra
-    lw   a4, GPIO_DATAIN(s0)         # a4 = pins: update_outputs clobbers t0..t2
+    lw   a4, GPIO_DATAIN(s0)         # a4 = pins (kept across the calls below)
     andi t0, a4, PIN_LEAK
     beqz t0, _ci_button
     lw   t0, ST_EPO(s11)
     bnez t0, _ci_button              # already latched
+    li   a0, CAUSE_LEAK
     jal  ra, epo_trip
     jal  ra, update_outputs
 _ci_button:
@@ -582,6 +683,9 @@ _ci_button:
     beq  t0, t1, _ci_ret             # still Critical
     lw   t0, ST_RAPID(s11)
     bnez t0, _ci_ret                 # latest reading still a runaway
+    lw   t0, ST_CFG_FAULT(s11)
+    andi t0, t0, CFG_SETTINGS_MASK
+    bnez t0, _ci_ret                 # a setting is still in fault
     sw   zero, ST_EPO(s11)
     jal  ra, update_outputs
 _ci_ret:

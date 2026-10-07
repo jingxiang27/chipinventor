@@ -13,339 +13,339 @@ Disassembly of section .text:
   400014:	00542423          	sw	t0,8(s0)
   400018:	00042023          	sw	zero,0(s0)
   40001c:	000d8293          	mv	t0,s11
-  400020:	01e00313          	li	t1,30
+  400020:	01700313          	li	t1,23
 
 00400024 <_boot_clear>:
   400024:	0002a023          	sw	zero,0(t0)
   400028:	00428293          	addi	t0,t0,4
   40002c:	fff30313          	addi	t1,t1,-1
   400030:	fe031ae3          	bnez	t1,400024 <_boot_clear>
-  400034:	10e00293          	li	t0,270
-  400038:	005da023          	sw	t0,0(s11) # 10010000 <__bss_end__>
-  40003c:	14000293          	li	t0,320
-  400040:	005da223          	sw	t0,4(s11)
-  400044:	15e00293          	li	t0,350
-  400048:	005da423          	sw	t0,8(s11)
-  40004c:	00400293          	li	t0,4
-  400050:	005da623          	sw	t0,12(s11)
-  400054:	0e600293          	li	t0,230
-  400058:	025dae23          	sw	t0,60(s11)
-  40005c:	03b00293          	li	t0,59
-  400060:	065da623          	sw	t0,108(s11)
+  400034:	00000513          	li	a0,0
+  400038:	03600593          	li	a1,54
+  40003c:	568000ef          	jal	4005a4 <cfg_set>
+  400040:	00100513          	li	a0,1
+  400044:	04000593          	li	a1,64
+  400048:	55c000ef          	jal	4005a4 <cfg_set>
+  40004c:	00200513          	li	a0,2
+  400050:	04600593          	li	a1,70
+  400054:	550000ef          	jal	4005a4 <cfg_set>
+  400058:	00300513          	li	a0,3
+  40005c:	00400593          	li	a1,4
+  400060:	544000ef          	jal	4005a4 <cfg_set>
+  400064:	00400513          	li	a0,4
+  400068:	0e600593          	li	a1,230
+  40006c:	538000ef          	jal	4005a4 <cfg_set>
+  400070:	00500513          	li	a0,5
+  400074:	03b00593          	li	a1,59
+  400078:	52c000ef          	jal	4005a4 <cfg_set>
 
-00400064 <main_loop>:
-  400064:	434000ef          	jal	400498 <rx_byte_wait>
-  400068:	00050913          	mv	s2,a0
-  40006c:	454000ef          	jal	4004c0 <rx_byte_timeout>
-  400070:	fe058ae3          	beqz	a1,400064 <main_loop>
-  400074:	00050993          	mv	s3,a0
-  400078:	448000ef          	jal	4004c0 <rx_byte_timeout>
-  40007c:	fe0584e3          	beqz	a1,400064 <main_loop>
-  400080:	00050a13          	mv	s4,a0
+0040007c <main_loop>:
+  40007c:	41c000ef          	jal	400498 <rx_byte_wait>
+  400080:	00050913          	mv	s2,a0
   400084:	43c000ef          	jal	4004c0 <rx_byte_timeout>
-  400088:	fc058ee3          	beqz	a1,400064 <main_loop>
-  40008c:	00851513          	slli	a0,a0,0x8
-  400090:	00aa6a33          	or	s4,s4,a0
-  400094:	000102b7          	lui	t0,0x10
-  400098:	fff28293          	addi	t0,t0,-1 # ffff <POWER_UNITS_PER_100W+0xfe0b>
-  40009c:	805902b3          	.insn	4, 0x805902b3
-  4000a0:	805982b3          	.insn	4, 0x805982b3
-  4000a4:	09429863          	bne	t0,s4,400134 <cmd_badcrc>
-  4000a8:	02000293          	li	t0,32
-  4000ac:	0a590463          	beq	s2,t0,400154 <cmd_temp>
-  4000b0:	02100293          	li	t0,33
-  4000b4:	14590663          	beq	s2,t0,400200 <cmd_current>
-  4000b8:	03000293          	li	t0,48
-  4000bc:	1c590063          	beq	s2,t0,40027c <cmd_fetch>
-  4000c0:	03100293          	li	t0,49
-  4000c4:	24590063          	beq	s2,t0,400304 <cmd_flip>
-  4000c8:	04000293          	li	t0,64
-  4000cc:	26590e63          	beq	s2,t0,400348 <cmd_stage>
-  4000d0:	04100293          	li	t0,65
-  4000d4:	28590463          	beq	s2,t0,40035c <cmd_set_warm>
-  4000d8:	04200293          	li	t0,66
-  4000dc:	28590463          	beq	s2,t0,400364 <cmd_set_hot>
-  4000e0:	04300293          	li	t0,67
-  4000e4:	28590463          	beq	s2,t0,40036c <cmd_set_crit>
-  4000e8:	04400293          	li	t0,68
-  4000ec:	14590e63          	beq	s2,t0,400248 <cmd_set_rise>
-  4000f0:	04500293          	li	t0,69
-  4000f4:	14590e63          	beq	s2,t0,400250 <cmd_set_voltage>
-  4000f8:	04600293          	li	t0,70
-  4000fc:	16590663          	beq	s2,t0,400268 <cmd_set_power_limit>
-  400100:	05000293          	li	t0,80
-  400104:	2c590263          	beq	s2,t0,4003c8 <cmd_status>
-  400108:	05100293          	li	t0,81
-  40010c:	32590863          	beq	s2,t0,40043c <cmd_energy>
-  400110:	05200293          	li	t0,82
-  400114:	34590e63          	beq	s2,t0,400470 <cmd_counters>
-  400118:	0100006f          	j	400128 <reply_invalid>
+  400088:	fe058ae3          	beqz	a1,40007c <main_loop>
+  40008c:	00050993          	mv	s3,a0
+  400090:	430000ef          	jal	4004c0 <rx_byte_timeout>
+  400094:	fe0584e3          	beqz	a1,40007c <main_loop>
+  400098:	00050a13          	mv	s4,a0
+  40009c:	424000ef          	jal	4004c0 <rx_byte_timeout>
+  4000a0:	fc058ee3          	beqz	a1,40007c <main_loop>
+  4000a4:	00851513          	slli	a0,a0,0x8
+  4000a8:	00aa6a33          	or	s4,s4,a0
+  4000ac:	000102b7          	lui	t0,0x10
+  4000b0:	fff28293          	addi	t0,t0,-1 # ffff <POWER_UNITS_PER_100W+0xfe0b>
+  4000b4:	805902b3          	.insn	4, 0x805902b3
+  4000b8:	805982b3          	.insn	4, 0x805982b3
+  4000bc:	09429463          	bne	t0,s4,400144 <cmd_badcrc>
+  4000c0:	02000293          	li	t0,32
+  4000c4:	0a590063          	beq	s2,t0,400164 <cmd_temp>
+  4000c8:	02100293          	li	t0,33
+  4000cc:	14590c63          	beq	s2,t0,400224 <cmd_current>
+  4000d0:	03100293          	li	t0,49
+  4000d4:	26590863          	beq	s2,t0,400344 <cmd_flip>
+  4000d8:	04100293          	li	t0,65
+  4000dc:	1e590863          	beq	s2,t0,4002cc <cmd_set_warm>
+  4000e0:	04200293          	li	t0,66
+  4000e4:	1e590863          	beq	s2,t0,4002d4 <cmd_set_hot>
+  4000e8:	04300293          	li	t0,67
+  4000ec:	1e590863          	beq	s2,t0,4002dc <cmd_set_crit>
+  4000f0:	04400293          	li	t0,68
+  4000f4:	18590e63          	beq	s2,t0,400290 <cmd_set_rise>
+  4000f8:	04500293          	li	t0,69
+  4000fc:	18590e63          	beq	s2,t0,400298 <cmd_set_voltage>
+  400100:	04600293          	li	t0,70
+  400104:	1a590663          	beq	s2,t0,4002b0 <cmd_set_power_limit>
+  400108:	05000293          	li	t0,80
+  40010c:	26590c63          	beq	s2,t0,400384 <cmd_status>
+  400110:	05100293          	li	t0,81
+  400114:	32590463          	beq	s2,t0,40043c <cmd_energy>
+  400118:	05200293          	li	t0,82
+  40011c:	34590a63          	beq	s2,t0,400470 <cmd_counters>
+  400120:	05300293          	li	t0,83
+  400124:	2e590063          	beq	s2,t0,400404 <cmd_trip_info>
+  400128:	0100006f          	j	400138 <reply_invalid>
 
-0040011c <reply_ok>:
-  40011c:	0a500513          	li	a0,165
-  400120:	3d0000ef          	jal	4004f0 <tx_byte>
-  400124:	f41ff06f          	j	400064 <main_loop>
+0040012c <reply_ok>:
+  40012c:	0a500513          	li	a0,165
+  400130:	3c0000ef          	jal	4004f0 <tx_byte>
+  400134:	f49ff06f          	j	40007c <main_loop>
 
-00400128 <reply_invalid>:
-  400128:	03c00513          	li	a0,60
-  40012c:	3c4000ef          	jal	4004f0 <tx_byte>
-  400130:	f35ff06f          	j	400064 <main_loop>
+00400138 <reply_invalid>:
+  400138:	03c00513          	li	a0,60
+  40013c:	3b4000ef          	jal	4004f0 <tx_byte>
+  400140:	f3dff06f          	j	40007c <main_loop>
 
-00400134 <cmd_badcrc>:
-  400134:	02cda283          	lw	t0,44(s11)
-  400138:	0ff00313          	li	t1,255
-  40013c:	0062f663          	bgeu	t0,t1,400148 <_badcrc_reply>
-  400140:	00128293          	addi	t0,t0,1
-  400144:	025da623          	sw	t0,44(s11)
+00400144 <cmd_badcrc>:
+  400144:	03cda283          	lw	t0,60(s11) # 1001003c <__bss_end__+0x3c>
+  400148:	0ff00313          	li	t1,255
+  40014c:	0062f663          	bgeu	t0,t1,400158 <_badcrc_reply>
+  400150:	00128293          	addi	t0,t0,1
+  400154:	025dae23          	sw	t0,60(s11)
 
-00400148 <_badcrc_reply>:
-  400148:	05a00513          	li	a0,90
-  40014c:	3a4000ef          	jal	4004f0 <tx_byte>
-  400150:	f15ff06f          	j	400064 <main_loop>
+00400158 <_badcrc_reply>:
+  400158:	05a00513          	li	a0,90
+  40015c:	394000ef          	jal	4004f0 <tx_byte>
+  400160:	f1dff06f          	j	40007c <main_loop>
 
-00400154 <cmd_temp>:
-  400154:	fc098ae3          	beqz	s3,400128 <reply_invalid>
-  400158:	0ff00293          	li	t0,255
-  40015c:	fc5986e3          	beq	s3,t0,400128 <reply_invalid>
-  400160:	00500293          	li	t0,5
-  400164:	02598333          	mul	t1,s3,t0
-  400168:	00000393          	li	t2,0
-  40016c:	000da283          	lw	t0,0(s11)
-  400170:	02534063          	blt	t1,t0,400190 <_tp_class_done>
-  400174:	00100393          	li	t2,1
-  400178:	004da283          	lw	t0,4(s11)
-  40017c:	00534a63          	blt	t1,t0,400190 <_tp_class_done>
-  400180:	00200393          	li	t2,2
-  400184:	008da283          	lw	t0,8(s11)
-  400188:	00534463          	blt	t1,t0,400190 <_tp_class_done>
-  40018c:	00300393          	li	t2,3
+00400164 <cmd_temp>:
+  400164:	fc098ae3          	beqz	s3,400138 <reply_invalid>
+  400168:	0ff00293          	li	t0,255
+  40016c:	fc5986e3          	beq	s3,t0,400138 <reply_invalid>
+  400170:	00000513          	li	a0,0
+  400174:	39c000ef          	jal	400510 <cfg_get>
+  400178:	00050a93          	mv	s5,a0
+  40017c:	00100513          	li	a0,1
+  400180:	390000ef          	jal	400510 <cfg_get>
+  400184:	00050813          	mv	a6,a0
+  400188:	00200513          	li	a0,2
+  40018c:	384000ef          	jal	400510 <cfg_get>
+  400190:	00050893          	mv	a7,a0
+  400194:	00300513          	li	a0,3
+  400198:	378000ef          	jal	400510 <cfg_get>
+  40019c:	00050e13          	mv	t3,a0
+  4001a0:	00000393          	li	t2,0
+  4001a4:	0159ec63          	bltu	s3,s5,4001bc <_tp_class_done>
+  4001a8:	00100393          	li	t2,1
+  4001ac:	0109e863          	bltu	s3,a6,4001bc <_tp_class_done>
+  4001b0:	00200393          	li	t2,2
+  4001b4:	0119e463          	bltu	s3,a7,4001bc <_tp_class_done>
+  4001b8:	00300393          	li	t2,3
 
-00400190 <_tp_class_done>:
-  400190:	007dae23          	sw	t2,28(s11)
-  400194:	00000e13          	li	t3,0
-  400198:	018da283          	lw	t0,24(s11)
-  40019c:	00028c63          	beqz	t0,4001b4 <_tp_rapid_done>
-  4001a0:	00cdae83          	lw	t4,12(s11)
-  4001a4:	000e8863          	beqz	t4,4001b4 <_tp_rapid_done>
-  4001a8:	405982b3          	sub	t0,s3,t0
-  4001ac:	01d2c463          	blt	t0,t4,4001b4 <_tp_rapid_done>
-  4001b0:	00100e13          	li	t3,1
+004001bc <_tp_class_done>:
+  4001bc:	027da623          	sw	t2,44(s11)
+  4001c0:	00000793          	li	a5,0
+  4001c4:	028da283          	lw	t0,40(s11)
+  4001c8:	00028a63          	beqz	t0,4001dc <_tp_rapid_done>
+  4001cc:	000e0863          	beqz	t3,4001dc <_tp_rapid_done>
+  4001d0:	405982b3          	sub	t0,s3,t0
+  4001d4:	01c2c463          	blt	t0,t3,4001dc <_tp_rapid_done>
+  4001d8:	00100793          	li	a5,1
 
-004001b4 <_tp_rapid_done>:
-  4001b4:	03cda023          	sw	t3,32(s11)
-  4001b8:	013dac23          	sw	s3,24(s11)
-  4001bc:	00100293          	li	t0,1
-  4001c0:	025da423          	sw	t0,40(s11)
-  4001c4:	00300293          	li	t0,3
-  4001c8:	00538463          	beq	t2,t0,4001d0 <_tp_trip>
-  4001cc:	000e0463          	beqz	t3,4001d4 <_tp_log>
+004001dc <_tp_rapid_done>:
+  4001dc:	02fda823          	sw	a5,48(s11)
+  4001e0:	033da423          	sw	s3,40(s11)
+  4001e4:	00100293          	li	t0,1
+  4001e8:	025dac23          	sw	t0,56(s11)
+  4001ec:	00000513          	li	a0,0
+  4001f0:	00300293          	li	t0,3
+  4001f4:	00539463          	bne	t2,t0,4001fc <_tp_c_runaway>
+  4001f8:	00156513          	ori	a0,a0,1
 
-004001d0 <_tp_trip>:
-  4001d0:	340000ef          	jal	400510 <epo_trip>
+004001fc <_tp_c_runaway>:
+  4001fc:	00078463          	beqz	a5,400204 <_tp_c_config>
+  400200:	00256513          	ori	a0,a0,2
 
-004001d4 <_tp_log>:
-  4001d4:	00098513          	mv	a0,s3
-  4001d8:	42c000ef          	jal	400604 <ecc_encode>
-  4001dc:	038da283          	lw	t0,56(s11)
-  4001e0:	00229313          	slli	t1,t0,0x2
-  4001e4:	01b30333          	add	t1,t1,s11
-  4001e8:	04a32023          	sw	a0,64(t1)
-  4001ec:	00128293          	addi	t0,t0,1
-  4001f0:	0072f293          	andi	t0,t0,7
-  4001f4:	025dac23          	sw	t0,56(s11)
-  4001f8:	340000ef          	jal	400538 <update_outputs>
-  4001fc:	f21ff06f          	j	40011c <reply_ok>
+00400204 <_tp_c_config>:
+  400204:	024da283          	lw	t0,36(s11)
+  400208:	03f2f293          	andi	t0,t0,63
+  40020c:	00028463          	beqz	t0,400214 <_tp_c_done>
+  400210:	00856513          	ori	a0,a0,8
 
-00400200 <cmd_current>:
-  400200:	0ff00293          	li	t0,255
-  400204:	f25982e3          	beq	s3,t0,400128 <reply_invalid>
-  400208:	073da223          	sw	s3,100(s11)
-  40020c:	03cda283          	lw	t0,60(s11)
-  400210:	02598333          	mul	t1,s3,t0
-  400214:	070da383          	lw	t2,112(s11)
-  400218:	00638e33          	add	t3,t2,t1
-  40021c:	007e7463          	bgeu	t3,t2,400224 <_cu_energy_ok>
-  400220:	fff00e13          	li	t3,-1
+00400214 <_tp_c_done>:
+  400214:	00050463          	beqz	a0,40021c <_tp_out>
+  400218:	3c8000ef          	jal	4005e0 <epo_trip>
 
-00400224 <_cu_energy_ok>:
-  400224:	07cda823          	sw	t3,112(s11)
-  400228:	06cdae83          	lw	t4,108(s11)
-  40022c:	1f400f13          	li	t5,500
-  400230:	03ee8eb3          	mul	t4,t4,t5
-  400234:	01d332b3          	sltu	t0,t1,t4
-  400238:	0012c293          	xori	t0,t0,1
-  40023c:	065da423          	sw	t0,104(s11)
-  400240:	2f8000ef          	jal	400538 <update_outputs>
-  400244:	ed9ff06f          	j	40011c <reply_ok>
+0040021c <_tp_out>:
+  40021c:	428000ef          	jal	400644 <update_outputs>
+  400220:	f0dff06f          	j	40012c <reply_ok>
 
-00400248 <cmd_set_rise>:
-  400248:	013da623          	sw	s3,12(s11)
-  40024c:	ed1ff06f          	j	40011c <reply_ok>
+00400224 <cmd_current>:
+  400224:	0ff00293          	li	t0,255
+  400228:	f05988e3          	beq	s3,t0,400138 <reply_invalid>
+  40022c:	053da623          	sw	s3,76(s11)
+  400230:	00400513          	li	a0,4
+  400234:	2dc000ef          	jal	400510 <cfg_get>
+  400238:	00050a93          	mv	s5,a0
+  40023c:	00500513          	li	a0,5
+  400240:	2d0000ef          	jal	400510 <cfg_get>
+  400244:	00050813          	mv	a6,a0
+  400248:	03598333          	mul	t1,s3,s5
+  40024c:	054da383          	lw	t2,84(s11)
+  400250:	00638e33          	add	t3,t2,t1
+  400254:	007e7463          	bgeu	t3,t2,40025c <_cu_energy_ok>
+  400258:	fff00e13          	li	t3,-1
 
-00400250 <cmd_set_voltage>:
-  400250:	0b400293          	li	t0,180
-  400254:	ec59eae3          	bltu	s3,t0,400128 <reply_invalid>
-  400258:	0ff00293          	li	t0,255
-  40025c:	ec5986e3          	beq	s3,t0,400128 <reply_invalid>
-  400260:	033dae23          	sw	s3,60(s11)
-  400264:	eb9ff06f          	j	40011c <reply_ok>
+0040025c <_cu_energy_ok>:
+  40025c:	05cdaa23          	sw	t3,84(s11)
+  400260:	1f400f13          	li	t5,500
+  400264:	03e80eb3          	mul	t4,a6,t5
+  400268:	01d332b3          	sltu	t0,t1,t4
+  40026c:	0012c293          	xori	t0,t0,1
+  400270:	045da823          	sw	t0,80(s11)
+  400274:	024da283          	lw	t0,36(s11)
+  400278:	03f2f293          	andi	t0,t0,63
+  40027c:	00028663          	beqz	t0,400288 <_cu_out>
+  400280:	00800513          	li	a0,8
+  400284:	35c000ef          	jal	4005e0 <epo_trip>
 
-00400268 <cmd_set_power_limit>:
-  400268:	ec0980e3          	beqz	s3,400128 <reply_invalid>
-  40026c:	0ff00293          	li	t0,255
-  400270:	ea598ce3          	beq	s3,t0,400128 <reply_invalid>
-  400274:	073da623          	sw	s3,108(s11)
-  400278:	ea5ff06f          	j	40011c <reply_ok>
+00400288 <_cu_out>:
+  400288:	3bc000ef          	jal	400644 <update_outputs>
+  40028c:	ea1ff06f          	j	40012c <reply_ok>
 
-0040027c <cmd_fetch>:
-  40027c:	00100293          	li	t0,1
-  400280:	eb32e4e3          	bltu	t0,s3,400128 <reply_invalid>
-  400284:	00299a93          	slli	s5,s3,0x2
-  400288:	004a8b13          	addi	s6,s5,4
+00400290 <cmd_set_rise>:
+  400290:	00300513          	li	a0,3
+  400294:	02c0006f          	j	4002c0 <_set_store>
 
-0040028c <_fe_loop>:
-  40028c:	038da283          	lw	t0,56(s11)
-  400290:	015282b3          	add	t0,t0,s5
-  400294:	0072f293          	andi	t0,t0,7
-  400298:	00229293          	slli	t0,t0,0x2
-  40029c:	01b28bb3          	add	s7,t0,s11
-  4002a0:	040ba503          	lw	a0,64(s7)
-  4002a4:	3f8000ef          	jal	40069c <ecc_decode>
-  4002a8:	04058663          	beqz	a1,4002f4 <_fe_send>
-  4002ac:	00100293          	li	t0,1
-  4002b0:	00559e63          	bne	a1,t0,4002cc <_fe_uncorr>
-  4002b4:	030da283          	lw	t0,48(s11)
-  4002b8:	0ff00313          	li	t1,255
-  4002bc:	0262f463          	bgeu	t0,t1,4002e4 <_fe_scrub>
-  4002c0:	00128293          	addi	t0,t0,1
-  4002c4:	025da823          	sw	t0,48(s11)
-  4002c8:	01c0006f          	j	4002e4 <_fe_scrub>
+00400298 <cmd_set_voltage>:
+  400298:	0b400293          	li	t0,180
+  40029c:	e859eee3          	bltu	s3,t0,400138 <reply_invalid>
+  4002a0:	0ff00293          	li	t0,255
+  4002a4:	e8598ae3          	beq	s3,t0,400138 <reply_invalid>
+  4002a8:	00400513          	li	a0,4
+  4002ac:	0140006f          	j	4002c0 <_set_store>
 
-004002cc <_fe_uncorr>:
-  4002cc:	034da283          	lw	t0,52(s11)
-  4002d0:	0ff00313          	li	t1,255
-  4002d4:	0062f663          	bgeu	t0,t1,4002e0 <_fe_flag>
-  4002d8:	00128293          	addi	t0,t0,1
-  4002dc:	025daa23          	sw	t0,52(s11)
+004002b0 <cmd_set_power_limit>:
+  4002b0:	e80984e3          	beqz	s3,400138 <reply_invalid>
+  4002b4:	0ff00293          	li	t0,255
+  4002b8:	e85980e3          	beq	s3,t0,400138 <reply_invalid>
+  4002bc:	00500513          	li	a0,5
 
-004002e0 <_fe_flag>:
-  4002e0:	0ff00513          	li	a0,255
+004002c0 <_set_store>:
+  4002c0:	00098593          	mv	a1,s3
+  4002c4:	2e0000ef          	jal	4005a4 <cfg_set>
+  4002c8:	e65ff06f          	j	40012c <reply_ok>
 
-004002e4 <_fe_scrub>:
-  4002e4:	00050913          	mv	s2,a0
-  4002e8:	31c000ef          	jal	400604 <ecc_encode>
-  4002ec:	04aba023          	sw	a0,64(s7)
-  4002f0:	00090513          	mv	a0,s2
+004002cc <cmd_set_warm>:
+  4002cc:	00000a93          	li	s5,0
+  4002d0:	0100006f          	j	4002e0 <set_threshold>
 
-004002f4 <_fe_send>:
-  4002f4:	1fc000ef          	jal	4004f0 <tx_byte>
-  4002f8:	001a8a93          	addi	s5,s5,1
-  4002fc:	f96a98e3          	bne	s5,s6,40028c <_fe_loop>
-  400300:	d65ff06f          	j	400064 <main_loop>
+004002d4 <cmd_set_hot>:
+  4002d4:	00100a93          	li	s5,1
+  4002d8:	0080006f          	j	4002e0 <set_threshold>
 
-00400304 <cmd_flip>:
-  400304:	0f09f293          	andi	t0,s3,240
-  400308:	e20290e3          	bnez	t0,400128 <reply_invalid>
-  40030c:	038da283          	lw	t0,56(s11)
-  400310:	0079f313          	andi	t1,s3,7
-  400314:	006282b3          	add	t0,t0,t1
-  400318:	0072f293          	andi	t0,t0,7
-  40031c:	00229293          	slli	t0,t0,0x2
-  400320:	01b282b3          	add	t0,t0,s11
-  400324:	0402a303          	lw	t1,64(t0)
-  400328:	04000393          	li	t2,64
-  40032c:	0089fe13          	andi	t3,s3,8
-  400330:	000e0663          	beqz	t3,40033c <_fl_apply>
-  400334:	000013b7          	lui	t2,0x1
-  400338:	84038393          	addi	t2,t2,-1984 # 840 <POWER_UNITS_PER_100W+0x64c>
+004002dc <cmd_set_crit>:
+  4002dc:	00200a93          	li	s5,2
 
-0040033c <_fl_apply>:
-  40033c:	00734333          	xor	t1,t1,t2
-  400340:	0462a023          	sw	t1,64(t0)
-  400344:	dd9ff06f          	j	40011c <reply_ok>
+004002e0 <set_threshold>:
+  4002e0:	e4098ce3          	beqz	s3,400138 <reply_invalid>
+  4002e4:	0ff00293          	li	t0,255
+  4002e8:	e45988e3          	beq	s3,t0,400138 <reply_invalid>
+  4002ec:	00098813          	mv	a6,s3
+  4002f0:	00000293          	li	t0,0
+  4002f4:	005a8863          	beq	s5,t0,400304 <_st_hot>
+  4002f8:	00000513          	li	a0,0
+  4002fc:	214000ef          	jal	400510 <cfg_get>
+  400300:	00050813          	mv	a6,a0
 
-00400348 <cmd_stage>:
-  400348:	00899293          	slli	t0,s3,0x8
-  40034c:	005da823          	sw	t0,16(s11)
-  400350:	00100293          	li	t0,1
-  400354:	005daa23          	sw	t0,20(s11)
-  400358:	dc5ff06f          	j	40011c <reply_ok>
+00400304 <_st_hot>:
+  400304:	00098893          	mv	a7,s3
+  400308:	00100293          	li	t0,1
+  40030c:	005a8863          	beq	s5,t0,40031c <_st_crit>
+  400310:	00100513          	li	a0,1
+  400314:	1fc000ef          	jal	400510 <cfg_get>
+  400318:	00050893          	mv	a7,a0
 
-0040035c <cmd_set_warm>:
-  40035c:	00000a93          	li	s5,0
-  400360:	0100006f          	j	400370 <set_threshold>
+0040031c <_st_crit>:
+  40031c:	00098e13          	mv	t3,s3
+  400320:	00200293          	li	t0,2
+  400324:	005a8863          	beq	s5,t0,400334 <_st_check>
+  400328:	00200513          	li	a0,2
+  40032c:	1e4000ef          	jal	400510 <cfg_get>
+  400330:	00050e13          	mv	t3,a0
 
-00400364 <cmd_set_hot>:
-  400364:	00400a93          	li	s5,4
-  400368:	0080006f          	j	400370 <set_threshold>
+00400334 <_st_check>:
+  400334:	e11872e3          	bgeu	a6,a7,400138 <reply_invalid>
+  400338:	e1c8f0e3          	bgeu	a7,t3,400138 <reply_invalid>
+  40033c:	000a8513          	mv	a0,s5
+  400340:	f81ff06f          	j	4002c0 <_set_store>
 
-0040036c <cmd_set_crit>:
-  40036c:	00800a93          	li	s5,8
+00400344 <cmd_flip>:
+  400344:	0e09f293          	andi	t0,s3,224
+  400348:	de0298e3          	bnez	t0,400138 <reply_invalid>
+  40034c:	00f9f313          	andi	t1,s3,15
+  400350:	00800293          	li	t0,8
+  400354:	de62e2e3          	bltu	t0,t1,400138 <reply_invalid>
+  400358:	00231313          	slli	t1,t1,0x2
+  40035c:	01b302b3          	add	t0,t1,s11
+  400360:	0002a303          	lw	t1,0(t0)
+  400364:	04000393          	li	t2,64
+  400368:	0109fe13          	andi	t3,s3,16
+  40036c:	000e0663          	beqz	t3,400378 <_fl_apply>
+  400370:	000013b7          	lui	t2,0x1
+  400374:	84038393          	addi	t2,t2,-1984 # 840 <POWER_UNITS_PER_100W+0x64c>
 
-00400370 <set_threshold>:
-  400370:	014da283          	lw	t0,20(s11)
-  400374:	000daa23          	sw	zero,20(s11)
-  400378:	da0288e3          	beqz	t0,400128 <reply_invalid>
-  40037c:	010da283          	lw	t0,16(s11)
-  400380:	0132e2b3          	or	t0,t0,s3
-  400384:	000da303          	lw	t1,0(s11)
-  400388:	004da383          	lw	t2,4(s11)
-  40038c:	008dae03          	lw	t3,8(s11)
-  400390:	00000e93          	li	t4,0
-  400394:	01da9463          	bne	s5,t4,40039c <_set_h>
-  400398:	00028313          	mv	t1,t0
+00400378 <_fl_apply>:
+  400378:	00734333          	xor	t1,t1,t2
+  40037c:	0062a023          	sw	t1,0(t0)
+  400380:	dadff06f          	j	40012c <reply_ok>
 
-0040039c <_set_h>:
-  40039c:	00400e93          	li	t4,4
-  4003a0:	01da9463          	bne	s5,t4,4003a8 <_set_c>
-  4003a4:	00028393          	mv	t2,t0
+00400384 <cmd_status>:
+  400384:	da099ae3          	bnez	s3,400138 <reply_invalid>
+  400388:	02cda283          	lw	t0,44(s11)
+  40038c:	050da303          	lw	t1,80(s11)
+  400390:	00231313          	slli	t1,t1,0x2
+  400394:	0062e2b3          	or	t0,t0,t1
+  400398:	034da303          	lw	t1,52(s11)
+  40039c:	00603333          	snez	t1,t1
+  4003a0:	00331313          	slli	t1,t1,0x3
+  4003a4:	0062e2b3          	or	t0,t0,t1
+  4003a8:	00442303          	lw	t1,4(s0)
+  4003ac:	00237313          	andi	t1,t1,2
+  4003b0:	00331313          	slli	t1,t1,0x3
+  4003b4:	0062e2b3          	or	t0,t0,t1
+  4003b8:	030da303          	lw	t1,48(s11)
+  4003bc:	00531313          	slli	t1,t1,0x5
+  4003c0:	0062e2b3          	or	t0,t0,t1
+  4003c4:	038da303          	lw	t1,56(s11)
+  4003c8:	00631313          	slli	t1,t1,0x6
+  4003cc:	0062e2b3          	or	t0,t0,t1
+  4003d0:	024da303          	lw	t1,36(s11)
+  4003d4:	03f37313          	andi	t1,t1,63
+  4003d8:	00603333          	snez	t1,t1
+  4003dc:	00731313          	slli	t1,t1,0x7
+  4003e0:	0062e533          	or	a0,t0,t1
+  4003e4:	10c000ef          	jal	4004f0 <tx_byte>
+  4003e8:	028da503          	lw	a0,40(s11)
+  4003ec:	104000ef          	jal	4004f0 <tx_byte>
+  4003f0:	04cda503          	lw	a0,76(s11)
+  4003f4:	0fc000ef          	jal	4004f0 <tx_byte>
+  4003f8:	058da503          	lw	a0,88(s11)
+  4003fc:	0f4000ef          	jal	4004f0 <tx_byte>
+  400400:	c7dff06f          	j	40007c <main_loop>
 
-004003a8 <_set_c>:
-  4003a8:	00800e93          	li	t4,8
-  4003ac:	01da9463          	bne	s5,t4,4003b4 <_set_check>
-  4003b0:	00028e13          	mv	t3,t0
+00400404 <cmd_trip_info>:
+  400404:	d2099ae3          	bnez	s3,400138 <reply_invalid>
+  400408:	00600a93          	li	s5,6
 
-004003b4 <_set_check>:
-  4003b4:	d6735ae3          	bge	t1,t2,400128 <reply_invalid>
-  4003b8:	d7c3d8e3          	bge	t2,t3,400128 <reply_invalid>
-  4003bc:	015d8eb3          	add	t4,s11,s5
-  4003c0:	005ea023          	sw	t0,0(t4)
-  4003c4:	d59ff06f          	j	40011c <reply_ok>
+0040040c <_ti_loop>:
+  40040c:	000a8513          	mv	a0,s5
+  400410:	100000ef          	jal	400510 <cfg_get>
+  400414:	00200293          	li	t0,2
+  400418:	00559463          	bne	a1,t0,400420 <_ti_send>
+  40041c:	0ff00513          	li	a0,255
 
-004003c8 <cmd_status>:
-  4003c8:	d60990e3          	bnez	s3,400128 <reply_invalid>
-  4003cc:	01cda283          	lw	t0,28(s11)
-  4003d0:	068da303          	lw	t1,104(s11)
-  4003d4:	00231313          	slli	t1,t1,0x2
-  4003d8:	0062e2b3          	or	t0,t0,t1
-  4003dc:	024da303          	lw	t1,36(s11)
-  4003e0:	00331313          	slli	t1,t1,0x3
-  4003e4:	0062e2b3          	or	t0,t0,t1
-  4003e8:	00442303          	lw	t1,4(s0)
-  4003ec:	00237313          	andi	t1,t1,2
-  4003f0:	00331313          	slli	t1,t1,0x3
-  4003f4:	0062e2b3          	or	t0,t0,t1
-  4003f8:	020da303          	lw	t1,32(s11)
-  4003fc:	00531313          	slli	t1,t1,0x5
-  400400:	0062e2b3          	or	t0,t0,t1
-  400404:	028da303          	lw	t1,40(s11)
-  400408:	00631313          	slli	t1,t1,0x6
-  40040c:	0062e2b3          	or	t0,t0,t1
-  400410:	014da303          	lw	t1,20(s11)
-  400414:	00731313          	slli	t1,t1,0x7
-  400418:	0062e533          	or	a0,t0,t1
-  40041c:	0d4000ef          	jal	4004f0 <tx_byte>
-  400420:	018da503          	lw	a0,24(s11)
-  400424:	0cc000ef          	jal	4004f0 <tx_byte>
-  400428:	064da503          	lw	a0,100(s11)
-  40042c:	0c4000ef          	jal	4004f0 <tx_byte>
-  400430:	074da503          	lw	a0,116(s11)
+00400420 <_ti_send>:
+  400420:	0d0000ef          	jal	4004f0 <tx_byte>
+  400424:	001a8a93          	addi	s5,s5,1
+  400428:	00800293          	li	t0,8
+  40042c:	ff52f0e3          	bgeu	t0,s5,40040c <_ti_loop>
+  400430:	058da503          	lw	a0,88(s11)
   400434:	0bc000ef          	jal	4004f0 <tx_byte>
-  400438:	c2dff06f          	j	400064 <main_loop>
+  400438:	c45ff06f          	j	40007c <main_loop>
 
 0040043c <cmd_energy>:
-  40043c:	ce0996e3          	bnez	s3,400128 <reply_invalid>
-  400440:	070da283          	lw	t0,112(s11)
+  40043c:	ce099ee3          	bnez	s3,400138 <reply_invalid>
+  400440:	054da283          	lw	t0,84(s11)
   400444:	da741337          	lui	t1,0xda741
   400448:	da830313          	addi	t1,t1,-600 # da740da8 <WH_RECIP>
   40044c:	0262b2b3          	mulhu	t0,t0,t1
@@ -358,19 +358,19 @@ Disassembly of section .text:
   400460:	008ada93          	srli	s5,s5,0x8
   400464:	fffb0b13          	addi	s6,s6,-1
   400468:	fe0b18e3          	bnez	s6,400458 <_en_loop>
-  40046c:	bf9ff06f          	j	400064 <main_loop>
+  40046c:	c11ff06f          	j	40007c <main_loop>
 
 00400470 <cmd_counters>:
-  400470:	ca099ce3          	bnez	s3,400128 <reply_invalid>
-  400474:	02cda503          	lw	a0,44(s11)
+  400470:	cc0994e3          	bnez	s3,400138 <reply_invalid>
+  400474:	03cda503          	lw	a0,60(s11)
   400478:	078000ef          	jal	4004f0 <tx_byte>
-  40047c:	030da503          	lw	a0,48(s11)
+  40047c:	040da503          	lw	a0,64(s11)
   400480:	070000ef          	jal	4004f0 <tx_byte>
-  400484:	034da503          	lw	a0,52(s11)
+  400484:	044da503          	lw	a0,68(s11)
   400488:	068000ef          	jal	4004f0 <tx_byte>
   40048c:	00000513          	li	a0,0
   400490:	060000ef          	jal	4004f0 <tx_byte>
-  400494:	bd1ff06f          	j	400064 <main_loop>
+  400494:	be9ff06f          	j	40007c <main_loop>
 
 00400498 <rx_byte_wait>:
   400498:	00008d13          	mv	s10,ra
@@ -379,7 +379,7 @@ Disassembly of section .text:
   40049c:	0084a283          	lw	t0,8(s1) # f1000008 <UART_BASE+0x8>
   4004a0:	0022f293          	andi	t0,t0,2
   4004a4:	00029663          	bnez	t0,4004b0 <_rxw_got>
-  4004a8:	0cc000ef          	jal	400574 <check_inputs>
+  4004a8:	1d8000ef          	jal	400680 <check_inputs>
   4004ac:	ff1ff06f          	j	40049c <_rxw_loop>
 
 004004b0 <_rxw_got>:
@@ -395,7 +395,7 @@ Disassembly of section .text:
   4004c4:	0084a283          	lw	t0,8(s1)
   4004c8:	0022f293          	andi	t0,t0,2
   4004cc:	00029a63          	bnez	t0,4004e0 <_rxt_got>
-  4004d0:	fff30313          	addi	t1,t1,-1 # bebfff <_sidata+0x7eb88f>
+  4004d0:	fff30313          	addi	t1,t1,-1 # bebfff <_sidata+0x7eb773>
   4004d4:	fe0318e3          	bnez	t1,4004c4 <_rxt_loop>
   4004d8:	00000593          	li	a1,0
   4004dc:	00008067          	ret
@@ -416,187 +416,270 @@ Disassembly of section .text:
   400508:	0054a423          	sw	t0,8(s1)
   40050c:	00008067          	ret
 
-00400510 <epo_trip>:
-  400510:	024da283          	lw	t0,36(s11)
-  400514:	02029063          	bnez	t0,400534 <_et_ret>
-  400518:	00100293          	li	t0,1
-  40051c:	025da223          	sw	t0,36(s11)
-  400520:	074da283          	lw	t0,116(s11)
-  400524:	0ff00313          	li	t1,255
-  400528:	0062f663          	bgeu	t0,t1,400534 <_et_ret>
-  40052c:	00128293          	addi	t0,t0,1
-  400530:	065daa23          	sw	t0,116(s11)
+00400510 <cfg_get>:
+  400510:	00008b93          	mv	s7,ra
+  400514:	00050b13          	mv	s6,a0
+  400518:	00251293          	slli	t0,a0,0x2
+  40051c:	01b282b3          	add	t0,t0,s11
+  400520:	0002a503          	lw	a0,0(t0)
+  400524:	294000ef          	jal	4007b8 <ecc_decode>
+  400528:	06058a63          	beqz	a1,40059c <_cg_ret>
+  40052c:	00100293          	li	t0,1
+  400530:	02559c63          	bne	a1,t0,400568 <_cg_bad>
+  400534:	040da283          	lw	t0,64(s11)
+  400538:	0ff00313          	li	t1,255
+  40053c:	0062f663          	bgeu	t0,t1,400548 <_cg_scrub>
+  400540:	00128293          	addi	t0,t0,1
+  400544:	045da023          	sw	t0,64(s11)
 
-00400534 <_et_ret>:
-  400534:	00008067          	ret
+00400548 <_cg_scrub>:
+  400548:	00050793          	mv	a5,a0
+  40054c:	1d4000ef          	jal	400720 <ecc_encode>
+  400550:	002b1293          	slli	t0,s6,0x2
+  400554:	01b282b3          	add	t0,t0,s11
+  400558:	00a2a023          	sw	a0,0(t0)
+  40055c:	00078513          	mv	a0,a5
+  400560:	00100593          	li	a1,1
+  400564:	0380006f          	j	40059c <_cg_ret>
 
-00400538 <update_outputs>:
-  400538:	01cda283          	lw	t0,28(s11)
-  40053c:	00000393          	li	t2,0
-  400540:	00028a63          	beqz	t0,400554 <_uo_overload>
-  400544:	01000393          	li	t2,16
-  400548:	00100313          	li	t1,1
-  40054c:	00628463          	beq	t0,t1,400554 <_uo_overload>
-  400550:	02000393          	li	t2,32
+00400568 <_cg_bad>:
+  400568:	00000513          	li	a0,0
+  40056c:	00100293          	li	t0,1
+  400570:	016292b3          	sll	t0,t0,s6
+  400574:	024da303          	lw	t1,36(s11)
+  400578:	00537eb3          	and	t4,t1,t0
+  40057c:	020e9063          	bnez	t4,40059c <_cg_ret>
+  400580:	00536333          	or	t1,t1,t0
+  400584:	026da223          	sw	t1,36(s11)
+  400588:	044da283          	lw	t0,68(s11)
+  40058c:	0ff00313          	li	t1,255
+  400590:	0062f663          	bgeu	t0,t1,40059c <_cg_ret>
+  400594:	00128293          	addi	t0,t0,1
+  400598:	045da223          	sw	t0,68(s11)
 
-00400554 <_uo_overload>:
-  400554:	068da303          	lw	t1,104(s11)
-  400558:	00030463          	beqz	t1,400560 <_uo_epo>
-  40055c:	0403e393          	ori	t2,t2,64
+0040059c <_cg_ret>:
+  40059c:	000b8093          	mv	ra,s7
+  4005a0:	00008067          	ret
 
-00400560 <_uo_epo>:
-  400560:	024da303          	lw	t1,36(s11)
-  400564:	00030463          	beqz	t1,40056c <_uo_write>
-  400568:	0803e393          	ori	t2,t2,128
+004005a4 <cfg_set>:
+  4005a4:	00008b93          	mv	s7,ra
+  4005a8:	00050b13          	mv	s6,a0
+  4005ac:	00058513          	mv	a0,a1
+  4005b0:	170000ef          	jal	400720 <ecc_encode>
+  4005b4:	002b1293          	slli	t0,s6,0x2
+  4005b8:	01b282b3          	add	t0,t0,s11
+  4005bc:	00a2a023          	sw	a0,0(t0)
+  4005c0:	00100293          	li	t0,1
+  4005c4:	016292b3          	sll	t0,t0,s6
+  4005c8:	fff2c293          	not	t0,t0
+  4005cc:	024da303          	lw	t1,36(s11)
+  4005d0:	00537333          	and	t1,t1,t0
+  4005d4:	026da223          	sw	t1,36(s11)
+  4005d8:	000b8093          	mv	ra,s7
+  4005dc:	00008067          	ret
 
-0040056c <_uo_write>:
-  40056c:	00742023          	sw	t2,0(s0)
-  400570:	00008067          	ret
+004005e0 <epo_trip>:
+  4005e0:	034da283          	lw	t0,52(s11)
+  4005e4:	04029e63          	bnez	t0,400640 <_et_ret>
+  4005e8:	00008813          	mv	a6,ra
+  4005ec:	00050893          	mv	a7,a0
+  4005f0:	fff00293          	li	t0,-1
+  4005f4:	025daa23          	sw	t0,52(s11)
+  4005f8:	00042283          	lw	t0,0(s0)
+  4005fc:	0802e293          	ori	t0,t0,128
+  400600:	00542023          	sw	t0,0(s0)
+  400604:	058da283          	lw	t0,88(s11)
+  400608:	0ff00313          	li	t1,255
+  40060c:	0062f663          	bgeu	t0,t1,400618 <_et_record>
+  400610:	00128293          	addi	t0,t0,1
+  400614:	045dac23          	sw	t0,88(s11)
 
-00400574 <check_inputs>:
-  400574:	00008c93          	mv	s9,ra
-  400578:	00442703          	lw	a4,4(s0)
-  40057c:	00277293          	andi	t0,a4,2
-  400580:	00028a63          	beqz	t0,400594 <_ci_button>
-  400584:	024da283          	lw	t0,36(s11)
-  400588:	00029663          	bnez	t0,400594 <_ci_button>
-  40058c:	f85ff0ef          	jal	400510 <epo_trip>
-  400590:	fa9ff0ef          	jal	400538 <update_outputs>
+00400618 <_et_record>:
+  400618:	00600513          	li	a0,6
+  40061c:	00088593          	mv	a1,a7
+  400620:	f85ff0ef          	jal	4005a4 <cfg_set>
+  400624:	00700513          	li	a0,7
+  400628:	028da583          	lw	a1,40(s11)
+  40062c:	f79ff0ef          	jal	4005a4 <cfg_set>
+  400630:	00800513          	li	a0,8
+  400634:	04cda583          	lw	a1,76(s11)
+  400638:	f6dff0ef          	jal	4005a4 <cfg_set>
+  40063c:	00080093          	mv	ra,a6
 
-00400594 <_ci_button>:
-  400594:	00177293          	andi	t0,a4,1
-  400598:	060da303          	lw	t1,96(s11)
-  40059c:	065da023          	sw	t0,96(s11)
-  4005a0:	02028a63          	beqz	t0,4005d4 <_ci_ret>
-  4005a4:	02031863          	bnez	t1,4005d4 <_ci_ret>
-  4005a8:	024da283          	lw	t0,36(s11)
-  4005ac:	02028463          	beqz	t0,4005d4 <_ci_ret>
-  4005b0:	00277293          	andi	t0,a4,2
-  4005b4:	02029063          	bnez	t0,4005d4 <_ci_ret>
-  4005b8:	01cda283          	lw	t0,28(s11)
-  4005bc:	00300313          	li	t1,3
-  4005c0:	00628a63          	beq	t0,t1,4005d4 <_ci_ret>
-  4005c4:	020da283          	lw	t0,32(s11)
-  4005c8:	00029663          	bnez	t0,4005d4 <_ci_ret>
-  4005cc:	020da223          	sw	zero,36(s11)
-  4005d0:	f69ff0ef          	jal	400538 <update_outputs>
+00400640 <_et_ret>:
+  400640:	00008067          	ret
 
-004005d4 <_ci_ret>:
-  4005d4:	000c8093          	mv	ra,s9
-  4005d8:	00008067          	ret
+00400644 <update_outputs>:
+  400644:	02cda283          	lw	t0,44(s11)
+  400648:	00000393          	li	t2,0
+  40064c:	00028a63          	beqz	t0,400660 <_uo_overload>
+  400650:	01000393          	li	t2,16
+  400654:	00100313          	li	t1,1
+  400658:	00628463          	beq	t0,t1,400660 <_uo_overload>
+  40065c:	02000393          	li	t2,32
 
-004005dc <parity>:
-  4005dc:	00865f13          	srli	t5,a2,0x8
-  4005e0:	01e64633          	xor	a2,a2,t5
-  4005e4:	00465f13          	srli	t5,a2,0x4
-  4005e8:	01e64633          	xor	a2,a2,t5
-  4005ec:	00265f13          	srli	t5,a2,0x2
-  4005f0:	01e64633          	xor	a2,a2,t5
-  4005f4:	00165f13          	srli	t5,a2,0x1
-  4005f8:	01e64633          	xor	a2,a2,t5
-  4005fc:	00167613          	andi	a2,a2,1
-  400600:	00008067          	ret
+00400660 <_uo_overload>:
+  400660:	050da303          	lw	t1,80(s11)
+  400664:	00030463          	beqz	t1,40066c <_uo_epo>
+  400668:	0403e393          	ori	t2,t2,64
 
-00400604 <ecc_encode>:
-  400604:	00008c13          	mv	s8,ra
-  400608:	00157293          	andi	t0,a0,1
-  40060c:	00329693          	slli	a3,t0,0x3
-  400610:	00e57293          	andi	t0,a0,14
-  400614:	00429293          	slli	t0,t0,0x4
-  400618:	0056e6b3          	or	a3,a3,t0
-  40061c:	0f057293          	andi	t0,a0,240
-  400620:	00529293          	slli	t0,t0,0x5
-  400624:	0056e6b3          	or	a3,a3,t0
-  400628:	00001fb7          	lui	t6,0x1
-  40062c:	aa8f8f93          	addi	t6,t6,-1368 # aa8 <POWER_UNITS_PER_100W+0x8b4>
-  400630:	01f6f633          	and	a2,a3,t6
-  400634:	fa9ff0ef          	jal	4005dc <parity>
-  400638:	00161613          	slli	a2,a2,0x1
-  40063c:	00c6e6b3          	or	a3,a3,a2
-  400640:	00001fb7          	lui	t6,0x1
-  400644:	cc8f8f93          	addi	t6,t6,-824 # cc8 <POWER_UNITS_PER_100W+0xad4>
-  400648:	01f6f633          	and	a2,a3,t6
-  40064c:	f91ff0ef          	jal	4005dc <parity>
-  400650:	00261613          	slli	a2,a2,0x2
-  400654:	00c6e6b3          	or	a3,a3,a2
-  400658:	00001fb7          	lui	t6,0x1
-  40065c:	0e0f8f93          	addi	t6,t6,224 # 10e0 <POWER_UNITS_PER_100W+0xeec>
-  400660:	01f6f633          	and	a2,a3,t6
-  400664:	f79ff0ef          	jal	4005dc <parity>
-  400668:	00461613          	slli	a2,a2,0x4
-  40066c:	00c6e6b3          	or	a3,a3,a2
-  400670:	00002fb7          	lui	t6,0x2
-  400674:	e00f8f93          	addi	t6,t6,-512 # 1e00 <POWER_UNITS_PER_100W+0x1c0c>
-  400678:	01f6f633          	and	a2,a3,t6
-  40067c:	f61ff0ef          	jal	4005dc <parity>
-  400680:	00861613          	slli	a2,a2,0x8
-  400684:	00c6e6b3          	or	a3,a3,a2
-  400688:	00068613          	mv	a2,a3
-  40068c:	f51ff0ef          	jal	4005dc <parity>
-  400690:	00c6e533          	or	a0,a3,a2
-  400694:	000c0093          	mv	ra,s8
-  400698:	00008067          	ret
+0040066c <_uo_epo>:
+  40066c:	034da303          	lw	t1,52(s11)
+  400670:	00030463          	beqz	t1,400678 <_uo_write>
+  400674:	0803e393          	ori	t2,t2,128
 
-0040069c <ecc_decode>:
-  40069c:	00008c13          	mv	s8,ra
-  4006a0:	00050693          	mv	a3,a0
-  4006a4:	00000e93          	li	t4,0
-  4006a8:	00001fb7          	lui	t6,0x1
-  4006ac:	aaaf8f93          	addi	t6,t6,-1366 # aaa <POWER_UNITS_PER_100W+0x8b6>
-  4006b0:	01f6f633          	and	a2,a3,t6
-  4006b4:	f29ff0ef          	jal	4005dc <parity>
-  4006b8:	00ceeeb3          	or	t4,t4,a2
-  4006bc:	00001fb7          	lui	t6,0x1
-  4006c0:	cccf8f93          	addi	t6,t6,-820 # ccc <POWER_UNITS_PER_100W+0xad8>
-  4006c4:	01f6f633          	and	a2,a3,t6
-  4006c8:	f15ff0ef          	jal	4005dc <parity>
-  4006cc:	00161613          	slli	a2,a2,0x1
-  4006d0:	00ceeeb3          	or	t4,t4,a2
-  4006d4:	00001fb7          	lui	t6,0x1
-  4006d8:	0f0f8f93          	addi	t6,t6,240 # 10f0 <POWER_UNITS_PER_100W+0xefc>
-  4006dc:	01f6f633          	and	a2,a3,t6
-  4006e0:	efdff0ef          	jal	4005dc <parity>
-  4006e4:	00261613          	slli	a2,a2,0x2
-  4006e8:	00ceeeb3          	or	t4,t4,a2
-  4006ec:	00002fb7          	lui	t6,0x2
-  4006f0:	f00f8f93          	addi	t6,t6,-256 # 1f00 <POWER_UNITS_PER_100W+0x1d0c>
-  4006f4:	01f6f633          	and	a2,a3,t6
-  4006f8:	ee5ff0ef          	jal	4005dc <parity>
-  4006fc:	00361613          	slli	a2,a2,0x3
-  400700:	00ceeeb3          	or	t4,t4,a2
-  400704:	00002fb7          	lui	t6,0x2
-  400708:	ffff8f93          	addi	t6,t6,-1 # 1fff <POWER_UNITS_PER_100W+0x1e0b>
-  40070c:	01f6f633          	and	a2,a3,t6
-  400710:	ecdff0ef          	jal	4005dc <parity>
-  400714:	00000593          	li	a1,0
-  400718:	00061863          	bnez	a2,400728 <_dec_odd>
-  40071c:	020e8663          	beqz	t4,400748 <_dec_extract>
-  400720:	00200593          	li	a1,2
-  400724:	0240006f          	j	400748 <_dec_extract>
+00400678 <_uo_write>:
+  400678:	00742023          	sw	t2,0(s0)
+  40067c:	00008067          	ret
 
-00400728 <_dec_odd>:
-  400728:	00100593          	li	a1,1
-  40072c:	00c00293          	li	t0,12
-  400730:	01d2ea63          	bltu	t0,t4,400744 <_dec_bad>
-  400734:	00100293          	li	t0,1
-  400738:	01d292b3          	sll	t0,t0,t4
-  40073c:	0056c6b3          	xor	a3,a3,t0
-  400740:	0080006f          	j	400748 <_dec_extract>
+00400680 <check_inputs>:
+  400680:	00008c93          	mv	s9,ra
+  400684:	00442703          	lw	a4,4(s0)
+  400688:	00277293          	andi	t0,a4,2
+  40068c:	00028c63          	beqz	t0,4006a4 <_ci_button>
+  400690:	034da283          	lw	t0,52(s11)
+  400694:	00029863          	bnez	t0,4006a4 <_ci_button>
+  400698:	00400513          	li	a0,4
+  40069c:	f45ff0ef          	jal	4005e0 <epo_trip>
+  4006a0:	fa5ff0ef          	jal	400644 <update_outputs>
 
-00400744 <_dec_bad>:
-  400744:	00200593          	li	a1,2
+004006a4 <_ci_button>:
+  4006a4:	00177293          	andi	t0,a4,1
+  4006a8:	048da303          	lw	t1,72(s11)
+  4006ac:	045da423          	sw	t0,72(s11)
+  4006b0:	04028063          	beqz	t0,4006f0 <_ci_ret>
+  4006b4:	02031e63          	bnez	t1,4006f0 <_ci_ret>
+  4006b8:	034da283          	lw	t0,52(s11)
+  4006bc:	02028a63          	beqz	t0,4006f0 <_ci_ret>
+  4006c0:	00277293          	andi	t0,a4,2
+  4006c4:	02029663          	bnez	t0,4006f0 <_ci_ret>
+  4006c8:	02cda283          	lw	t0,44(s11)
+  4006cc:	00300313          	li	t1,3
+  4006d0:	02628063          	beq	t0,t1,4006f0 <_ci_ret>
+  4006d4:	030da283          	lw	t0,48(s11)
+  4006d8:	00029c63          	bnez	t0,4006f0 <_ci_ret>
+  4006dc:	024da283          	lw	t0,36(s11)
+  4006e0:	03f2f293          	andi	t0,t0,63
+  4006e4:	00029663          	bnez	t0,4006f0 <_ci_ret>
+  4006e8:	020daa23          	sw	zero,52(s11)
+  4006ec:	f59ff0ef          	jal	400644 <update_outputs>
 
-00400748 <_dec_extract>:
-  400748:	0036d293          	srli	t0,a3,0x3
-  40074c:	0012f513          	andi	a0,t0,1
-  400750:	0046d293          	srli	t0,a3,0x4
-  400754:	00e2f293          	andi	t0,t0,14
-  400758:	00556533          	or	a0,a0,t0
-  40075c:	0056d293          	srli	t0,a3,0x5
-  400760:	0f02f293          	andi	t0,t0,240
-  400764:	00556533          	or	a0,a0,t0
-  400768:	000c0093          	mv	ra,s8
-  40076c:	00008067          	ret
+004006f0 <_ci_ret>:
+  4006f0:	000c8093          	mv	ra,s9
+  4006f4:	00008067          	ret
+
+004006f8 <parity>:
+  4006f8:	00865f13          	srli	t5,a2,0x8
+  4006fc:	01e64633          	xor	a2,a2,t5
+  400700:	00465f13          	srli	t5,a2,0x4
+  400704:	01e64633          	xor	a2,a2,t5
+  400708:	00265f13          	srli	t5,a2,0x2
+  40070c:	01e64633          	xor	a2,a2,t5
+  400710:	00165f13          	srli	t5,a2,0x1
+  400714:	01e64633          	xor	a2,a2,t5
+  400718:	00167613          	andi	a2,a2,1
+  40071c:	00008067          	ret
+
+00400720 <ecc_encode>:
+  400720:	00008c13          	mv	s8,ra
+  400724:	00157293          	andi	t0,a0,1
+  400728:	00329693          	slli	a3,t0,0x3
+  40072c:	00e57293          	andi	t0,a0,14
+  400730:	00429293          	slli	t0,t0,0x4
+  400734:	0056e6b3          	or	a3,a3,t0
+  400738:	0f057293          	andi	t0,a0,240
+  40073c:	00529293          	slli	t0,t0,0x5
+  400740:	0056e6b3          	or	a3,a3,t0
+  400744:	00001fb7          	lui	t6,0x1
+  400748:	aa8f8f93          	addi	t6,t6,-1368 # aa8 <POWER_UNITS_PER_100W+0x8b4>
+  40074c:	01f6f633          	and	a2,a3,t6
+  400750:	fa9ff0ef          	jal	4006f8 <parity>
+  400754:	00161613          	slli	a2,a2,0x1
+  400758:	00c6e6b3          	or	a3,a3,a2
+  40075c:	00001fb7          	lui	t6,0x1
+  400760:	cc8f8f93          	addi	t6,t6,-824 # cc8 <POWER_UNITS_PER_100W+0xad4>
+  400764:	01f6f633          	and	a2,a3,t6
+  400768:	f91ff0ef          	jal	4006f8 <parity>
+  40076c:	00261613          	slli	a2,a2,0x2
+  400770:	00c6e6b3          	or	a3,a3,a2
+  400774:	00001fb7          	lui	t6,0x1
+  400778:	0e0f8f93          	addi	t6,t6,224 # 10e0 <POWER_UNITS_PER_100W+0xeec>
+  40077c:	01f6f633          	and	a2,a3,t6
+  400780:	f79ff0ef          	jal	4006f8 <parity>
+  400784:	00461613          	slli	a2,a2,0x4
+  400788:	00c6e6b3          	or	a3,a3,a2
+  40078c:	00002fb7          	lui	t6,0x2
+  400790:	e00f8f93          	addi	t6,t6,-512 # 1e00 <POWER_UNITS_PER_100W+0x1c0c>
+  400794:	01f6f633          	and	a2,a3,t6
+  400798:	f61ff0ef          	jal	4006f8 <parity>
+  40079c:	00861613          	slli	a2,a2,0x8
+  4007a0:	00c6e6b3          	or	a3,a3,a2
+  4007a4:	00068613          	mv	a2,a3
+  4007a8:	f51ff0ef          	jal	4006f8 <parity>
+  4007ac:	00c6e533          	or	a0,a3,a2
+  4007b0:	000c0093          	mv	ra,s8
+  4007b4:	00008067          	ret
+
+004007b8 <ecc_decode>:
+  4007b8:	00008c13          	mv	s8,ra
+  4007bc:	00050693          	mv	a3,a0
+  4007c0:	00000e93          	li	t4,0
+  4007c4:	00001fb7          	lui	t6,0x1
+  4007c8:	aaaf8f93          	addi	t6,t6,-1366 # aaa <POWER_UNITS_PER_100W+0x8b6>
+  4007cc:	01f6f633          	and	a2,a3,t6
+  4007d0:	f29ff0ef          	jal	4006f8 <parity>
+  4007d4:	00ceeeb3          	or	t4,t4,a2
+  4007d8:	00001fb7          	lui	t6,0x1
+  4007dc:	cccf8f93          	addi	t6,t6,-820 # ccc <POWER_UNITS_PER_100W+0xad8>
+  4007e0:	01f6f633          	and	a2,a3,t6
+  4007e4:	f15ff0ef          	jal	4006f8 <parity>
+  4007e8:	00161613          	slli	a2,a2,0x1
+  4007ec:	00ceeeb3          	or	t4,t4,a2
+  4007f0:	00001fb7          	lui	t6,0x1
+  4007f4:	0f0f8f93          	addi	t6,t6,240 # 10f0 <POWER_UNITS_PER_100W+0xefc>
+  4007f8:	01f6f633          	and	a2,a3,t6
+  4007fc:	efdff0ef          	jal	4006f8 <parity>
+  400800:	00261613          	slli	a2,a2,0x2
+  400804:	00ceeeb3          	or	t4,t4,a2
+  400808:	00002fb7          	lui	t6,0x2
+  40080c:	f00f8f93          	addi	t6,t6,-256 # 1f00 <POWER_UNITS_PER_100W+0x1d0c>
+  400810:	01f6f633          	and	a2,a3,t6
+  400814:	ee5ff0ef          	jal	4006f8 <parity>
+  400818:	00361613          	slli	a2,a2,0x3
+  40081c:	00ceeeb3          	or	t4,t4,a2
+  400820:	00002fb7          	lui	t6,0x2
+  400824:	ffff8f93          	addi	t6,t6,-1 # 1fff <POWER_UNITS_PER_100W+0x1e0b>
+  400828:	01f6f633          	and	a2,a3,t6
+  40082c:	ecdff0ef          	jal	4006f8 <parity>
+  400830:	00000593          	li	a1,0
+  400834:	00061863          	bnez	a2,400844 <_dec_odd>
+  400838:	020e8663          	beqz	t4,400864 <_dec_extract>
+  40083c:	00200593          	li	a1,2
+  400840:	0240006f          	j	400864 <_dec_extract>
+
+00400844 <_dec_odd>:
+  400844:	00100593          	li	a1,1
+  400848:	00c00293          	li	t0,12
+  40084c:	01d2ea63          	bltu	t0,t4,400860 <_dec_bad>
+  400850:	00100293          	li	t0,1
+  400854:	01d292b3          	sll	t0,t0,t4
+  400858:	0056c6b3          	xor	a3,a3,t0
+  40085c:	0080006f          	j	400864 <_dec_extract>
+
+00400860 <_dec_bad>:
+  400860:	00200593          	li	a1,2
+
+00400864 <_dec_extract>:
+  400864:	0036d293          	srli	t0,a3,0x3
+  400868:	0012f513          	andi	a0,t0,1
+  40086c:	0046d293          	srli	t0,a3,0x4
+  400870:	00e2f293          	andi	t0,t0,14
+  400874:	00556533          	or	a0,a0,t0
+  400878:	0056d293          	srli	t0,a3,0x5
+  40087c:	0f02f293          	andi	t0,t0,240
+  400880:	00556533          	or	a0,a0,t0
+  400884:	000c0093          	mv	ra,s8
+  400888:	00008067          	ret
 
 Disassembly of section .riscv.attributes:
 
@@ -605,7 +688,7 @@ Disassembly of section .riscv.attributes:
    2:	0000                	.insn	2, 0x0000
    4:	7200                	.insn	2, 0x7200
    6:	7369                	.insn	2, 0x7369
-   8:	01007663          	bgeu	zero,a6,14 <ST_STAGE_PENDING>
+   8:	01007663          	bgeu	zero,a6,14 <PIN_FAN_BOOST+0x4>
    c:	0018                	.insn	2, 0x0018
    e:	0000                	.insn	2, 0x0000
   10:	7205                	.insn	2, 0x7205
