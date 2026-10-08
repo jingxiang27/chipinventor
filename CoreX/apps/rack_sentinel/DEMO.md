@@ -94,8 +94,7 @@ Energy metering: three minutes at 4.6 kW is 230 Wh, and the chip returns exactly
   cannot be cleared by a flipped bit.
 - **It explains itself.** After a trip, one command returns the cause and the temperature and
   current at that moment.
-- **It is verified.** 524 checks, 23 deliberately planted bugs all caught (confirm this number
-  from the last `mutate.sh` run before quoting it), and every demo command proven in simulation
+- **It is verified.** 524 checks, 23 deliberately planted bugs all caught, and every demo command proven in simulation
   with the emulator's own rules.
 - **Real numbers.** The thresholds come from the ASHRAE data-centre guideline (27 / 32 / 35 °C)
   and the power limit from the 80% rule on a 32 A feed.

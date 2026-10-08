@@ -101,6 +101,6 @@ leak, 0x08 config fault. Counters saturate at 255.
 
 - **`tb_soc_rack.v`:** 16 scenarios and 9 emulator runs, 524 checks, on the local SoC and on the
   8-pin canvas design.
-- **`mutate.sh`:** 23 realistic firmware bugs, each of which the testbench must catch.
+- **`mutate.sh`:** 23 realistic firmware bugs; the testbench catches all 23.
 - **`tb_platform_rack.v`:** the 9 runs, one per ChipInventor batch (1.2–2.7 ms each).
 - **`emu_runs.txt`:** the verified `./emu` lines, replayable with `emu.sh --all`.

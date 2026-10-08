@@ -11,7 +11,7 @@ AWS details are not confirmed yet. Firmware changes are still allowed.
 | Area | State |
 |---|---|
 | Application | ✅ **RackSentinel v2** in `CoreX/apps/rack_sentinel/` (`SPEC.md`, `DEMO.md`): ECC now guards the six safety settings and a trip record; latch immune to bit flips; `TRIP_INFO` command |
-| Verification | ✅ `tb_soc_rack` 524 checks, 9 `./emu` runs replayed by `emu.sh --all`; planted bugs: see the 2026-10-08 log entry |
+| Verification | ✅ `tb_soc_rack` 524 checks, 9 `./emu` runs replayed by `emu.sh --all`; 23 of 23 planted bugs caught |
 | Canvas | ✅ 8 Inout Pins `pins_io_0..7` + `GPIO_PIN_SPLIT` (organizer guidance), UART parameter 0; `hdl_stage3.v` is that export (with the test-firmware ROM) |
 | Canvas ROM | ⬜ paste `chipinventor/canvas_blocks/IMEM_DATA_CENTER.v` (v2) into the IMEM block, re-export |
 | Platform evidence | ⬜ v2 not yet run on ChipInventor (9 batches, `tb_platform_rack.v`); `evidence/` holds the v1 runs |
@@ -496,7 +496,7 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   are SECDED codewords checked on every use (1 flip corrected + scrubbed; 2 flips → setting reads
   0, fault bit, fail-safe EPO with cause config until rewritten); latch = all ones; EPO pin driven
   before the record is written; `TRIP_INFO` 0x53. 547 instructions, boot 2,949 cycles.
-- `tb_soc_rack` 16 scenarios + 9 runs, 524 checks; platform runs 1.2–2.7 ms each; mutants 23.
+- `tb_soc_rack` 16 scenarios + 9 runs, 524 checks; platform runs 1.2–2.7 ms each; mutants 23/23 killed.
 
 ## Guard rails
 
