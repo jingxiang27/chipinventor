@@ -17,6 +17,8 @@ is the git tag `rack-v1-verified`.
 | `gen_platform_tb.py` | Regenerate `tb_platform_rack.v` after editing `tb_soc_rack.v` |
 | `mutate.sh` | 23 planted firmware bugs; each must make `tb_soc_rack` fail |
 | `imem_shim.v` | Local simulation only: maps `IMEM` (in `stage3_top.v`) to `IMEM_DATA_CENTER` |
+| `demo/rack_demo.html` | **Demo page** (open in a browser, works offline): random and rehearsed test cases, the `./emu` command for each, every step explained, and a box that compares pasted FPGA output |
+| `demo/verify_demo.py` | Replays every case the page can show on the RTL and stamps the page (see below) |
 | `SPEC.md`, `DEMO.md` | Specification; live-demo script and pitch points |
 | `report/`, `evidence/` | **Stage 3 submission (v1):** the 7-page report and the platform screenshots of that version |
 
@@ -27,6 +29,22 @@ is the git tag `rack-v1-verified`.
     apps/rack_sentinel/emu.sh --all  # replay the 9 ./emu runs
     apps/rack_sentinel/emu.sh -d 0xF0 -t4 0xFE072C20 -r1 0xA5 -o 0x00
     apps/rack_sentinel/mutate.sh     # slow (~15 min)
+
+## Demo page
+
+`demo/rack_demo.html` holds a JavaScript model of the firmware. For a seed it builds a short
+test case from one of ten scenarios (heating up, overheat and reset, cooling failure, leak,
+overload, energy, memory fault of one or two bits, noisy link and bad input, threshold change),
+prints the `./emu` line with the expected values in it, and explains each option and each reply.
+Paste the FPGA's `./emu` output into the page and it marks each step as matching or not.
+
+    python3 apps/rack_sentinel/demo/verify_demo.py           # all 1,000 seeds + R1-R9 on the RTL, then stamp (about 30 min)
+    python3 apps/rack_sentinel/demo/verify_demo.py --seeds 40
+    python3 apps/rack_sentinel/demo/verify_demo.py --check   # fast; also run by run_all_tests.sh
+
+The page shows "pre-verified" only for seeds 1 to 1,000 and only while the hash of its model
+equals the stamp that `verify_demo.py` wrote after a full pass. Editing the model block (or
+the firmware) means running `verify_demo.py` again.
 
 After changing the firmware:
 

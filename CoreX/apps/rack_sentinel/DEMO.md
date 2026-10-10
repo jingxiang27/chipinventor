@@ -11,6 +11,22 @@ EPO); `-i 0x01` presses the reset button and `-i 0x02` is the leak sensor.
 
 **Suggested order for a short slot:** R3, R5, R9. For a longer one: R2, R3, R4, R5, R6, R8, R9.
 
+## With the demo page (`demo/rack_demo.html`)
+
+Open the file in a browser on the presenting laptop; it needs no network.
+
+1. Choose a rehearsed run (R1 to R9), or press **Random case**; a judge can also name a
+   scenario or any seed from 1 to 1,000. The badge must say "pre-verified".
+2. Press **Copy** and paste the `./emu` line into the FPGA terminal.
+3. Copy the terminal output into **Compare with the FPGA**. The page marks every step, and
+   says "MATCH" when all of them equal the expected values.
+4. Walk through the steps with **Next** (or the arrow keys). The rack picture, the lights and
+   the stored settings show the chip's state after each step.
+
+The noisy-link scenario covers a damaged packet that is rejected (`5A`) and then resent, and
+an invalid command (`3C`). The chip never retransmits by itself: it rejects, and the
+management system sends again.
+
 ## R1 normal rack: 22.0 C, 20 A, STATUS
 
 ```

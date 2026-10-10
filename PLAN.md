@@ -3,7 +3,7 @@
 Team CoreX: Law Hui Tan, Chia Jing Xiang, Ooi Chin Ming, Lee Wen Yi, Leow Jia Jun.
 Read the status first; the dated log further down is the history.
 
-## ▶ Status 2026-10-10 (read this first)
+## ▶ Status 2026-10-11 (read this first)
 
 **Final stage (top 10). Demo day: 17 Oct 2026** — a live `./emu` demo on the AWS FPGA plus a pitch.
 **The design works on the real FPGA:** all nine RackSentinel runs pass with the organizer's `./emu`.
@@ -15,6 +15,7 @@ Read the status first; the dated log further down is the history.
 | AWS build | ✅ organizer `top.sv` unmodified + `CoreX/aws/riscv.sv` (core at 250 MHz / 8): Vivado 0 errors, routed WNS +0.711 ns, no negative slack |
 | AWS FPGA runs | ✅ R1–R9 all `[ok]` on the FPGA (image `agfi-0a4f37f7744a84a88`); screenshots and log in `CoreX/aws/evidence/` |
 | Local checks | ✅ `./run_all_tests.sh` 59/59; `aws/aws_emu_sim.py` 9/9 through their `top.sv` |
+| Demo page | ✅ `CoreX/apps/rack_sentinel/demo/rack_demo.html` (offline, one file): rehearsed and random cases, the `./emu` line, each step explained, FPGA output compared. Every case it offers as "pre-verified" (seeds 1–1,000 and R1–R9) was replayed on the RTL by `demo/verify_demo.py` |
 | Fallback | git tag `rack-v1-verified` = the Stage 3 submission state |
 
 ## Next steps (to 17 Oct)
@@ -23,7 +24,9 @@ Read the status first; the dated log further down is the history.
 |---|---|---|---|
 | 1 | **Freeze the firmware.** No more changes unless a bug is found; any change means a new synthesis, a new image and nine new runs | team | now |
 | 2 | Tell the organizer that our `riscv.sv` divides the 250 MHz clock by 8 internally (their README says the processor uses the main clock directly; `top.sv` is unchanged). Ask what must be handed in before demo day (files, slides, report?) | user | 11 Oct |
-| 3 | Pick the demo runs and rehearse with `apps/rack_sentinel/DEMO.md`. Suggested short set: R3 (overheat + reset rules), R5 (leak), R9 (memory fault → fail-safe) | team | 13 Oct |
+| 3 | Pick the demo runs and rehearse with `apps/rack_sentinel/DEMO.md` and the demo page. Suggested short set: R3 (overheat + reset rules), R5 (leak), R9 (memory fault → fail-safe), then one random "Noisy link" case and one case of the judges' choice | team | 13 Oct |
+| 3a | **Try the demo page against the real FPGA:** run about ten random seeds (one per scenario), paste each `./emu` output into the page, confirm "MATCH". Random cases have so far been proven in simulation only | user | 13 Oct |
+| 3b | Act on the Stage 3 feedback (`Guide/organizer_announcements.txt`, item 6): normal speaking speed, every member presents a part and is seen, show the rejected-and-resent packet and an invalid command, show a waveform or two (`python3 sim/emu_sim.py --vcd run.vcd ./emu ...`, then GTKWave) | team | 14 Oct |
 | 4 | Prepare the pitch (points at the end of `DEMO.md`) and a backup: the screenshots in `CoreX/aws/evidence/`, and `apps/rack_sentinel/emu.sh` to replay any run in simulation if the FPGA is unavailable | team | 14 Oct |
 | 5 | Full rehearsal on the FPGA: clear, load, manual reset, then the chosen runs, timed | team | 15 Oct |
 | 6 | On the day before: confirm the AFI still loads; keep the AGFI id and the command list (`Guide/AWS_FPGA_Guide_Commands.txt`) at hand | user | 16 Oct |

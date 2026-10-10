@@ -179,6 +179,9 @@ if [ -f "$BUILD/tb_rack_soc/run.log" ] && ! cmp -s \
   echo "STALE $RACK/emu_runs.txt: its ./emu lines differ from those tb_soc_rack verified"
   exit 1
 fi
+# The demo page's model must still carry a valid RTL verification stamp.
+python3 "$RACK/demo/verify_demo.py" --check \
+  || { echo "STALE $RACK/demo/rack_demo.html: run python3 $RACK/demo/verify_demo.py (about 30 min)"; exit 1; }
 if [ $((pass + fail)) -eq 0 ]; then
   echo "No tests matched -- refusing to report success."
   exit 1

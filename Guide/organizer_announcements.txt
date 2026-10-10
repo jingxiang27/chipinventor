@@ -80,4 +80,8 @@ Good luck with Stage 3!
 Nice execution on this project! Commendations to the whole team for a job well done. - The report and video were well-constructed, as they managed to present all stages of the project; - The report was well-explained and didactic; - They could only improve some of the explanations in the video a little.
 Good implementation, firmware validation, and physical design results. The datapath diagram and technical report could be clearer and better structured.
 
+6.General Feedback for stage 3
+Great work! The application was very well structured and clearly explained in both the video and report. However, the video had sped-up audio, lacked explanations from other team members, and didn't show a face. The project also missed data retransmission tests, exception scenarios, and visual demos of running firmwares with I/O and waveforms.
+Congratulations! The project is very well explained in the video, and the report is incredibly good! Don't speed up the video.
+
 
