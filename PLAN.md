@@ -1,24 +1,50 @@
-# Stage 3 Plan — CoreX (RVBL-2 SoC)
+# CoreX project plan (ChampionCHIP eXperience Malaysia)
 
-Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
+Team CoreX: Law Hui Tan, Chia Jing Xiang, Ooi Chin Ming, Lee Wen Yi, Leow Jia Jun.
+Read the status first; the dated log further down is the history.
 
 ## ▶ Status 2026-10-10 (read this first)
 
 **Final stage (top 10). Demo day: 17 Oct 2026** — a live `./emu` demo on the AWS FPGA plus a pitch.
-RackSentinel v2 is the only application.
+**The design works on the real FPGA:** all nine RackSentinel runs pass with the organizer's `./emu`.
 
 | Area | State |
 |---|---|
 | Application | ✅ RackSentinel v2, `CoreX/apps/rack_sentinel/` (`SPEC.md`, `DEMO.md`): 524 checks, 23/23 planted bugs, 9 `./emu` runs |
-| Canvas | ✅ `hdl_stage3.v` = 8-pin canvas with the v2 ROM; user ran the 9 platform batches, all passed (2026-10-10) |
-| AWS package | ✅ `CoreX/aws/` (`README.md`): `riscv.sv` for the organizer's unmodified `top.sv`; core at 250 MHz / 8; 9/9 runs pass in `aws_emu_sim.py` (their `top.sv` + AXI model of `emu.c`) |
-| AWS synthesis | ⬜ user: paste `aws/riscv.sv`, synthesize, send the timing summary; then load the AFI and run R1–R9 with the real `./emu` |
-| Pitch / demo | ⬜ rehearse with `apps/rack_sentinel/DEMO.md` |
+| Canvas | ✅ `hdl_stage3.v` = 8-pin canvas with the v2 ROM; the 9 ChipInventor platform batches passed (user, 2026-10-10) |
+| AWS build | ✅ organizer `top.sv` unmodified + `CoreX/aws/riscv.sv` (core at 250 MHz / 8): Vivado 0 errors, routed WNS +0.711 ns, no negative slack |
+| AWS FPGA runs | ✅ R1–R9 all `[ok]` on the FPGA (image `agfi-0a4f37f7744a84a88`); screenshots and log in `CoreX/aws/evidence/` |
+| Local checks | ✅ `./run_all_tests.sh` 59/59; `aws/aws_emu_sim.py` 9/9 through their `top.sv` |
 | Fallback | git tag `rack-v1-verified` = the Stage 3 submission state |
 
-Facts from the organizer's Stage 4 files (`CCX_Malaysia_Edition_Stage_4`, `Guide/AWS Guide.pdf`):
-processor clock = `clk_main_a0` 250 MHz; pins = 8-bit bus `io_Pins`; reset active low; `riscv.sv`
-must also contain `Transmitter` and `Receiver`; `top.sv` reads `riscvtop.e_PROCESSOR.w_PC_Output`.
+## Next steps (to 17 Oct)
+
+| # | Task | Who | By |
+|---|---|---|---|
+| 1 | **Freeze the firmware.** No more changes unless a bug is found; any change means a new synthesis, a new image and nine new runs | team | now |
+| 2 | Tell the organizer that our `riscv.sv` divides the 250 MHz clock by 8 internally (their README says the processor uses the main clock directly; `top.sv` is unchanged). Ask what must be handed in before demo day (files, slides, report?) | user | 11 Oct |
+| 3 | Pick the demo runs and rehearse with `apps/rack_sentinel/DEMO.md`. Suggested short set: R3 (overheat + reset rules), R5 (leak), R9 (memory fault → fail-safe) | team | 13 Oct |
+| 4 | Prepare the pitch (points at the end of `DEMO.md`) and a backup: the screenshots in `CoreX/aws/evidence/`, and `apps/rack_sentinel/emu.sh` to replay any run in simulation if the FPGA is unavailable | team | 14 Oct |
+| 5 | Full rehearsal on the FPGA: clear, load, manual reset, then the chosen runs, timed | team | 15 Oct |
+| 6 | On the day before: confirm the AFI still loads; keep the AGFI id and the command list (`Guide/AWS_FPGA_Guide_Commands.txt`) at hand | user | 16 Oct |
+
+Open point: the Stage 3 report in `apps/rack_sentinel/report/` describes v1 (as submitted). It
+is only worth updating if the organizer asks for a document in the final stage.
+
+## Repository map
+
+| Path | What it holds |
+|---|---|
+| `CoreX/apps/rack_sentinel/` | The application: firmware, ROM, testbenches, `./emu` lines, release files, spec, demo script |
+| `CoreX/aws/` | AWS FPGA package (`riscv.sv`, wrapper blocks, simulation of the organizer's `top.sv`) and `evidence/` from the FPGA |
+| `CoreX/modules/`, `CoreX/testbench/`, `CoreX/sim/` | Processor RTL, block and system testbenches, tools; `CoreX/run_all_tests.sh` runs everything |
+| `CoreX/chipinventor/` | Paste-ready designs and block files for the ChipInventor canvas; official-test platform log |
+| `CoreX/firmware/` | The guide's and organizer's example programs (echo, GPIO, official test firmware) |
+| `hdl_stage3.v` | The current ChipInventor canvas export (source for all paste files) |
+| `Guide/` | Organizer guides, announcements, AWS guide and commands |
+| `stage_2/` | Stage 2 proof: OpenLane run, waveforms, logs, report |
+| `Class/` | Lecture transcripts |
+| `CCX_Malaysia_Edition_*` | Organizer repositories (Stage 3 and 4 are local only, not committed) |
 
 ## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
 
@@ -498,6 +524,18 @@ exactly as the platform sees it. Pad logic on the platform: `tb_gpio_pads_canvas
   0, fault bit, fail-safe EPO with cause config until rewritten); latch = all ones; EPO pin driven
   before the record is written; `TRIP_INFO` 0x53. 547 instructions, boot 2,949 cycles.
 - `tb_soc_rack` 16 scenarios + 9 runs, 524 checks; platform runs 1.2–2.7 ms each; mutants 23/23 killed.
+
+### 2026-10-10 — AWS FPGA: built, loaded, all nine runs pass
+
+- Organizer Stage 4 files: `top.sv` (AXI-Lite OCL registers ↔ processor), clock `clk_main_a0`
+  250 MHz, `io_Pins[7:0]` bus, active-low reset, `Transmitter`/`Receiver` required in `riscv.sv`,
+  PC read at `riscvtop.e_PROCESSOR.w_PC_Output`.
+- `CoreX/aws/`: wrapper with exactly those names so `top.sv` is unmodified; core on clock / 8
+  (31.25 MHz, UART divisor 271); `aws_emu_sim.py` = their `top.sv` + AXI model of `emu.c`, 9/9.
+- User built and ran it: Vivado 2024.1, 0 errors, WNS +0.711 ns; AFI `afi-0d0eb57f78ad69e3b`;
+  R1–R9 all `[ok]` on the FPGA. Evidence in `CoreX/aws/evidence/`.
+- Repo tidied: `PLAN.md` (was `STAGE3_PLAN.md`), Stage 2 report into `stage_2/`, organizer
+  notes into `Guide/`, old flood screenshots removed.
 
 ## Guard rails
 

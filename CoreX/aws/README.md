@@ -1,6 +1,9 @@
 # AWS FPGA package (final stage)
 
-Files for the organizer's AWS FPGA flow (`Guide/AWS Guide.pdf`, repo
+**Result (2026-10-10): built with 0 errors and no negative slack; all nine RackSentinel runs pass
+on the FPGA with the organizer's `./emu`. See `evidence/`.**
+
+Files for the organizer's AWS FPGA flow (`Guide/AWS_Guide.pdf`, repo
 `CCX_Malaysia_Edition_Stage_4`). Their project has four files: `cl_ports.vh` (AWS, do not
 touch), `top.sv` (theirs), `riscv.sv` (ours) and `tick_gen.sv`.
 

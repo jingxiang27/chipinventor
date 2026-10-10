@@ -1,0 +1,25 @@
+# 1. AFI ID
+aws ec2 describe-fpga-images \
+  --fpga-image-ids afi-xxxxxxxxxxxxxxxxx \
+  --region us-east-1
+
+
+# 2. Clear the currently loaded FPGA image
+sudo fpga-clear-local-image -S 0
+
+
+# 3. Load your FPGA image
+# Replace the value below with your AGFI ID
+sudo fpga-load-local-image -S 0 -I agfi-xxxxxxxxxxxxxxxxx
+
+
+# 4. Reset Manual 
+./axil_rw write 0 0x00 0
+sleep 1
+./axil_rw write 0 0x00 1
+sleep 1
+
+
+# 5. Run your application
+# Example only — modify the command according to your firmware and application
+./emu -d 0xF0 -i 0x02 -t1 0x30 -r1 0x30 -o 0x20
