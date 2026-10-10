@@ -1,0 +1,3 @@
+// SIMULATION STUB
+`define CL_SH_ID0 32'h0
+`define CL_SH_ID1 32'h0

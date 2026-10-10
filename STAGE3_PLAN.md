@@ -2,22 +2,23 @@
 
 Agreed plan from the design review on 2026-09-21. Progress is tracked in the log below.
 
-## ▶ Status 2026-10-08 (read this first)
+## ▶ Status 2026-10-10 (read this first)
 
-**Final stage reached (top 10). The team selected RackSentinel; it is now the only application
-in the repo.** The final is a live `./emu` demo on the AWS FPGA plus a pitch; the date and the
-AWS details are not confirmed yet. Firmware changes are still allowed.
+**Final stage (top 10). Demo day: 17 Oct 2026** — a live `./emu` demo on the AWS FPGA plus a pitch.
+RackSentinel v2 is the only application.
 
 | Area | State |
 |---|---|
-| Application | ✅ **RackSentinel v2** in `CoreX/apps/rack_sentinel/` (`SPEC.md`, `DEMO.md`): ECC now guards the six safety settings and a trip record; latch immune to bit flips; `TRIP_INFO` command |
-| Verification | ✅ `tb_soc_rack` 524 checks, 9 `./emu` runs replayed by `emu.sh --all`; 23 of 23 planted bugs caught |
-| Canvas | ✅ 8 Inout Pins `pins_io_0..7` + `GPIO_PIN_SPLIT` (organizer guidance), UART parameter 0; `hdl_stage3.v` is that export (with the test-firmware ROM) |
-| Canvas ROM | ⬜ paste `chipinventor/canvas_blocks/IMEM_DATA_CENTER.v` (v2) into the IMEM block, re-export |
-| Platform evidence | ⬜ v2 not yet run on ChipInventor (9 batches, `tb_platform_rack.v`); `evidence/` holds the v1 runs |
-| Report | ✅ Stage 3 report (v1) submitted; `apps/rack_sentinel/report/` is that version. ⬜ Update only if the final stage asks for one |
-| Open questions for the organizer | ⬜ demo date; FPGA clock (250 MHz assumed: UART `CLK_HZ`, timeout); whether the AWS wrapper wants 8 pins or a bus; whether a new report is needed |
+| Application | ✅ RackSentinel v2, `CoreX/apps/rack_sentinel/` (`SPEC.md`, `DEMO.md`): 524 checks, 23/23 planted bugs, 9 `./emu` runs |
+| Canvas | ✅ `hdl_stage3.v` = 8-pin canvas with the v2 ROM; user ran the 9 platform batches, all passed (2026-10-10) |
+| AWS package | ✅ `CoreX/aws/` (`README.md`): `riscv.sv` for the organizer's unmodified `top.sv`; core at 250 MHz / 8; 9/9 runs pass in `aws_emu_sim.py` (their `top.sv` + AXI model of `emu.c`) |
+| AWS synthesis | ⬜ user: paste `aws/riscv.sv`, synthesize, send the timing summary; then load the AFI and run R1–R9 with the real `./emu` |
+| Pitch / demo | ⬜ rehearse with `apps/rack_sentinel/DEMO.md` |
 | Fallback | git tag `rack-v1-verified` = the Stage 3 submission state |
+
+Facts from the organizer's Stage 4 files (`CCX_Malaysia_Edition_Stage_4`, `Guide/AWS Guide.pdf`):
+processor clock = `clk_main_a0` 250 MHz; pins = 8-bit bus `io_Pins`; reset active low; `riscv.sv`
+must also contain `Transmitter` and `Receiver`; `top.sv` reads `riscvtop.e_PROCESSOR.w_PC_Output`.
 
 ## ⚠️ 2026-09-24 class (Class/Video2.mp4, transcript in Class/Video2_transcript.txt) — SCOPE CHANGED
 

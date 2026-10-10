@@ -171,6 +171,8 @@ if [ -n "${STALE:-}" ]; then
   echo "  rack: python3 sim/make_paste_hdl.py ../hdl_stage3.v $RACK rack; python3 $RACK/gen_platform_tb.py"
   exit 1
 fi
+# The AWS riscv.sv files must match the current design.
+python3 aws/gen_riscv.py --check || { echo "STALE aws/riscv*.sv: run python3 aws/gen_riscv.py"; exit 1; }
 if [ -f "$BUILD/tb_rack_soc/run.log" ] && ! cmp -s \
      <(grep -h '^  \./emu' "$BUILD/tb_rack_soc/run.log" | sed 's/^ *//') \
      <(grep -h '^\./emu' "$RACK/emu_runs.txt"); then
